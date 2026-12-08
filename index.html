@@ -77,9 +77,16 @@ figcaption{font-size:13px;margin-top:6px}
 .panel .pic img{width:100%;height:100%;object-fit:cover}
 .panel .pic .blk{position:absolute;inset:auto -18px -18px auto;width:55%;height:40%;background:var(--c);z-index:-1}
 .panel .mono{height:min(62vh,560px);background:var(--c);display:grid;place-items:center;font-family:var(--disp);font-size:clamp(60px,10vw,150px);color:#fff}
-.panel .map{background:#fff}
-.panel .map canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.panel .map small{position:absolute;left:0;top:-24px;font-size:13px}
+.vol{height:100vh;position:relative;overflow:hidden;background:linear-gradient(#cfe3f3,#f4f1ea)}
+.vol canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vol #clouds{pointer-events:none}
+.vol .cap{position:absolute;left:max(5vw,16px);bottom:clamp(40px,8vh,90px);max-width:min(520px,88vw);background:#fff;padding:22px 24px;border-left:10px solid var(--c);opacity:0;transform:translateY(20px);transition:.6s}
+.vol .cap.on{opacity:1;transform:none}
+.vol .cap h3{font-size:clamp(34px,4.4vw,60px);margin:4px 0 10px}
+.vol .cap p{margin:0;font-size:clamp(16px,1.3vw,19px)}
+.vol .cap .yr{font-size:14px}
+.vol .src{position:absolute;right:max(3vw,12px);bottom:14px;font-size:12px;background:rgba(255,255,255,.85);padding:3px 8px}
+.vol .flat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
 .line{position:absolute;left:0;right:0;bottom:42px;height:4px;background:#eee}
 .line i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--green),var(--yellow),var(--orange),var(--red),var(--blue))}
 
@@ -213,6 +220,14 @@ footer p{max-width:110ch;margin:0 0 8px}
     </div>
   </div>
   <p class="hl" id="hl">Hassan Hajjaj brouille les clichés dans un télescopage entre culture africaine de la *récupération et culture *pop, utilisant les objets de la société de consommation et *détournant les logos des grandes marques du luxe ou de la street culture.</p>
+  <div class="vol" id="vol">
+    <img class="flat" id="volFlat" src="img/larache.jpg" alt="">
+    <canvas id="volCv" aria-label="Vue aérienne d'une ville marocaine, traversée des nuages, puis vue aérienne de Londres"></canvas>
+    <canvas id="clouds" aria-hidden="true"></canvas>
+    <div class="cap" id="capA" style="--c:var(--green)"><p class="yr">Début des années 1960</p><h3>Larache</h3><p>Une enfance dans la petite ville portuaire marocaine de Larache, près de Tanger. La musique gnawa imprègne déjà le quotidien.</p></div>
+    <div class="cap" id="capB" style="--c:var(--blue)"><p class="yr">Années 1970</p><h3>Londres</h3><p>Il arrive à Londres à 13 ans, dans le quartier populaire d’Islington. Il quitte l’école et la maison à 16 ans et se rapproche des scènes diasporiques.</p></div>
+    <p class="src" id="volSrc"></p>
+  </div>
   <div class="route" id="route">
     <div class="track" id="track"></div>
     <div class="line"><i id="lineFill"></i></div>
@@ -279,7 +294,7 @@ footer p{max-width:110ch;margin:0 0 8px}
 <footer>
   <p><b>Projet étudiant</b> réalisé dans le cadre du workshop storyscrolling LISAA. Site non officiel, usage strictement pédagogique.</p>
   <p>Textes et informations : dossier de presse de l'exposition, Philharmonie de Paris. Commissariat : Marion Challier et Inès Geoffroy. Création sonore : Acid Arab. Le son de ce prototype est une simulation synthétisée, pas la création originale.</p>
-  <p>Crédits photographiques : œuvres © Hassan Hajjaj (Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 ; Mariam &amp; Amadou, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432). Portrait de Hassan Hajjaj © Jenny Fremont. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Tbel et guembri, Collection Musée de la musique © Julie Toupance.</p>
+  <p>Crédits photographiques : œuvres © Hassan Hajjaj (Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 ; Mariam &amp; Amadou, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432). Portrait de Hassan Hajjaj © Jenny Fremont. Vue 3D de Tanger : « Tanja Marina Bay, Tangier, Morocco » © abelardviguier, CC BY 4.0, via SuperSplat. Vue 3D de Morden : capture Polycam de l'auteur du projet. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Tbel et guembri, Collection Musée de la musique © Julie Toupance.</p>
 </footer>
 
 <script src="js/gsap.min.js"></script>
@@ -306,12 +321,10 @@ $('#word').innerHTML=[...A].map((ch,i)=>`<span class="l">${ch===' '?'&nbsp;':`<b
 $('#hl').innerHTML=$('#hl').textContent.split(' ').map(w=>w.startsWith('*')?`<span class="w k">${w.slice(1)}</span>`:`<span class="w">${w}</span>`).join(' ');
 
 const ROUTE=[
- ['Larache','Début des années 1960','Une enfance dans la petite ville portuaire marocaine de Larache, près de Tanger. La musique gnawa imprègne déjà le quotidien.','larache','green'],
- ['Larache à Londres','1970s','Il arrive à Londres à 13 ans, dans le quartier populaire d’Islington. Il quitte l’école et la maison à 16 ans et se rapproche des scènes diasporiques.',null,'blue','map'],
  ['Sound systems','Années 1980','Reggae, dub, hip-hop : il organise des soirées sound system dans des sous-sols de Kentish Town. De cette culture du remix, il tire une pratique décomplexée de la mode et du design.',null,'red','dub'],
  ['Camden, Covent Garden','Fin des années 1980','Il ouvre une boutique, confectionne des vêtements et s’initie seul à la photographie, au Polaroid. En 1989, il photographie le groupe London Posse.','hajjaj','orange'],
 ];
-$('#track').innerHTML=ROUTE.map(([t,y,p,img,c,mono])=>`<article class="panel" style="--c:var(--${c})"><div><p class="yr">${y}</p><h3>${t}</h3><p>${p}</p></div>${img?`<div class="pic"><img src="img/${img}.jpg" alt="${img==='larache'?'Vue de Larache vers 1960, avenue bordée de palmiers':'Hassan Hajjaj, appareil photo en main'}" loading="lazy"><span class="blk"></span></div>`:(mono==='map'?`<div class="pic map" id="mapBox"><canvas id="mapCv" aria-label="Vue 3D d'un quartier de Morden, Londres, qui se forme point par point"></canvas><span class="blk"></span><small>Morden, Londres. Gaussian splat, capture Polycam</small></div>`:`<div class="mono">${mono}</div>`)}</article>`).join('');
+$('#track').innerHTML=ROUTE.map(([t,y,p,img,c,mono])=>`<article class="panel" style="--c:var(--${c})"><div><p class="yr">${y}</p><h3>${t}</h3><p>${p}</p></div>${img?`<div class="pic"><img src="img/${img}.jpg" alt="${img==='larache'?'Vue de Larache vers 1960, avenue bordée de palmiers':'Hassan Hajjaj, appareil photo en main'}" loading="lazy"><span class="blk"></span></div>`:`<div class="mono">${mono}</div>`}</article>`).join('');
 
 const STEPS=[
  ['Keziah Jones, 2011/1432','Une œuvre emblématique de la série My Rock Stars. Faites défiler : le portrait se démonte couche par couche. Les deux dates suivent le calendrier grégorien et le calendrier hégirien.'],
@@ -375,6 +388,8 @@ $$('.wordmark .l').forEach((l,i)=>{const bs=l.querySelectorAll('b');if(bs.length
 tl2.from('.gloss p',{y:40,opacity:0,stagger:.2,duration:.4});
 const ws=$$('.hl .w');
 ScrollTrigger.create({trigger:'#hl',start:'top 80%',end:'bottom 45%',scrub:true,onUpdate:s=>{const n=Math.round(s.progress*ws.length);ws.forEach((w,i)=>w.classList.toggle('on',i<n))}});
+// vol Maroc → nuages → Londres
+ScrollTrigger.create({trigger:'#vol',start:'top top',end:'+=320%',pin:true,scrub:true,onUpdate:s=>window.dispatchEvent(new CustomEvent('vol-progress',{detail:s.progress}))});
 const track=$('#track');
 gsap.timeline({scrollTrigger:{trigger:'#route',start:'top top',end:()=>'+='+(track.scrollWidth-innerWidth+innerHeight*.3),pin:true,scrub:.6,invalidateOnRefresh:true}})
  .to(track,{x:()=>-(track.scrollWidth-innerWidth),ease:'none'},0).to('#lineFill',{scaleX:1,ease:'none'},0);
@@ -393,30 +408,45 @@ $$('.top nav a').forEach(a=>{const sec=$(a.getAttribute('href'));gsap.to(a.query
 </script>
 <script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/","@sparkjsdev/spark":"./js/three/spark.module.min.js"}}</script>
 <script type="module">
-/* Scène 2 : le gaussian splat de Morden (Londres). Au scroll, la caméra descend
-   de la vue satellite jusqu'au ras des toits pendant que la map apparaît. */
+/* Scène 2 : vol au-dessus des deux villes. Vue de haut sur le Maroc (Tanger, à 80 km de Larache),
+   montée dans les nuages, puis descente sur Londres (Morden). Piloté par le scroll. */
 import * as THREE from 'three';
 import {SparkRenderer,SplatMesh} from '@sparkjsdev/spark';
-const box=document.getElementById('mapBox'),cv=document.getElementById('mapCv');
-if(box&&cv){try{
+const sec=document.getElementById('vol'),cv=document.getElementById('volCv'),cl=document.getElementById('clouds');
+const capA=document.getElementById('capA'),capB=document.getElementById('capB'),src=document.getElementById('volSrc'),flat=document.getElementById('volFlat');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.01,50),grp=new THREE.Group();
-scene.add(new SparkRenderer({renderer:r}));scene.add(grp);
-const map=new SplatMesh({url:'assets/morden.sog'});
-map.quaternion.set(1,0,0,0); // capture Polycam : axe Y vers le bas
-map.opacity=0;grp.add(map);
-function size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-const ro=new ResizeObserver(size);ro.observe(box);size();
-const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,t0=performance.now();
-r.setAnimationLoop(()=>{const b=box.getBoundingClientRect();
- if(b.right<0||b.left>innerWidth||b.bottom<0||b.top>innerHeight)return;
- const L=box.closest('.panel').getBoundingClientRect().left,p=RM?1:Math.min(1,Math.max(0,(innerWidth*.9-L)/(innerWidth*.8))),e=ease(p);
- map.opacity=Math.min(1,p*3);
- grp.rotation.y=RM?0:-.5+e*.5+(performance.now()-t0)*.00002;
- cam.position.set(0,2.6-e*1.8,.02+e*1.25);cam.lookAt(0,-.05*e,-.1*e);
- r.render(scene,cam)});
-}catch(e){box.innerHTML='<div class="mono" style="height:100%">13</div>'}}
+const SRC_A='Vue : Tanja Marina Bay, Tanger. Splat © abelardviguier, CC BY 4.0 (SuperSplat)',SRC_B='Vue : Morden, Londres. Gaussian splat, capture Polycam';
+let P=0;window.addEventListener('vol-progress',e=>P=e.detail);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+/* nuages : sprites doux générés, qui grossissent comme si on les traversait */
+const cx=cl.getContext('2d'),puffs=Array.from({length:70},()=>({x:Math.random()*1.6-.3,y:Math.random()*1.4-.2,z:Math.random(),r:.12+Math.random()*.28}));
+const sprite=document.createElement('canvas');sprite.width=sprite.height=256;{const g=sprite.getContext('2d'),rg=g.createRadialGradient(128,128,0,128,128,128);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.55,'rgba(255,255,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,256,256)}
+function clouds(k){const W=cl.width,H=cl.height;cx.clearRect(0,0,W,H);if(k<=0)return;
+ cx.fillStyle=`rgba(250,251,253,${clamp((k-.55)*2.4)})`;cx.fillRect(0,0,W,H);
+ for(const p of puffs){const d=((p.z+k*1.6)%1),s=(p.r*(.4+d*2.2))*Math.max(W,H),a=Math.sin(d*Math.PI)*clamp(k*1.8);
+  cx.globalAlpha=a;cx.drawImage(sprite,(p.x-.5)*W*(1+d)+W/2-s/2,(p.y-.5)*H*(1+d)+H/2-s/2,s,s)}cx.globalAlpha=1}
+let ok=true,r,scene,cam,A,B,hasA=false;
+try{
+ r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,1,.01,80);scene.add(new SparkRenderer({renderer:r}));
+ B=new SplatMesh({url:'assets/morden.sog'});B.quaternion.set(1,0,0,0);scene.add(B);
+ fetch('assets/tanger.sog',{method:'HEAD'}).then(res=>{if(!res.ok)return;
+  A=new SplatMesh({url:'assets/tanger.sog'});A.quaternion.set(1,0,0,0);scene.add(A);hasA=true});
+}catch(e){ok=false}
+function size(){const w=sec.clientWidth,h=sec.clientHeight;cl.width=Math.round(w*.5);cl.height=Math.round(h*.5);if(ok){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}}
+const ro=new ResizeObserver(size);ro.observe(sec);size();
+function frame(){requestAnimationFrame(frame);const b=sec.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;
+ const p=RM?(P<.5?.15:.85):P,t=performance.now()*.00003;
+ // 0 → .4 : le Maroc vu de haut ; .4 → .6 : les nuages ; .6 → 1 : Londres
+ const inA=p<.5,k=p<.5?clamp((p-.32)/.18):clamp((.68-p)/.18);
+ capA.classList.toggle('on',p>.04&&p<.34);capB.classList.toggle('on',p>.7);src.textContent=inA?(hasA?SRC_A:'Image provisoire : Larache vers 1960'):SRC_B;
+ flat.style.opacity=inA&&!hasA?1:0;
+ if(ok){if(A)A.visible=inA;B.visible=!inA;
+  if(inA){const e=ease(clamp(p/.4));cam.position.set(Math.sin(t)*.2,1.6-e*.5+k*1.8,1.2-e*.3);cam.lookAt(0,0,0)}
+  else{const e=ease(clamp((p-.6)/.4));cam.position.set(0,2.8+k*1.5-e*2,.02+e*1.3);cam.lookAt(0,-.05*e,-.1*e);B.rotation.y=-.4+e*.4+t*.6}
+  r.render(scene,cam)}
+ clouds(k)}
+frame();
 </script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+# Hassan Hajjaj, My Rock Stars — storyscrolling
+
+Prototype de site storyscrolling pour l'exposition « Hassan Hajjaj, My Rock Stars » (Musée de la musique, Philharmonie de Paris, 22/09/2026 – 25/04/2027).
+Projet étudiant, workshop LISAA. Site non officiel, usage strictement pédagogique.
+
+## Lancer le site
+
+Ouvrir `index.html` dans un navigateur, ou servir le dossier :
+
+```
+python3 -m http.server 8000
+```
+
+puis aller sur http://localhost:8000.
+
+## Structure
+
+- `index.html` : la page (HTML, CSS et JavaScript), 5 scènes
+- `js/` : GSAP 3.12.5 et ScrollTrigger
+- `img/` : visuels du dossier de presse (crédits en pied de page)
+- `PROPOSITION.md` : concept, DA, scènes, choix de rythme
+
+## Les 5 scènes
+
+1. Accroche sensorielle : l'affiche Figma se construit bloc par bloc
+2. Manifeste : « Andy Warhol » devient « Andy Wahloo », parcours Larache → Londres
+3. Anatomie d'un portrait : Keziah Jones se démonte en 6 temps
+4. Rencontre sonore : table de mixage gnawa × électro (son synthétisé)
+5. Informations pratiques et billetterie

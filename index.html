@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hassan Hajjaj, My Rock Stars</title>
+<meta name="claude:search" content="Prototype de site storyscrolling pour l'exposition Hassan Hajjaj My Rock Stars, projet étudiant. On fait défiler cinq scènes animées : affiche en blocs de couleurs pop, manifeste Andy Wahloo et parcours de Larache à Londres, anatomie interactive d'un portrait, table de mixage sonore gnawa et électro, puis infos pratiques et billetterie. Fond blanc, aplats de couleurs vives, grandes typographies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+/* VOICE  : joyeux, irrévérencieux, mais tenu comme une affiche d'institution.
+   IDEA   : le cadre de boîtes de conserve de Hajjaj = blocs de couleur qui se rangent au rythme du scroll, comme un égaliseur.
+   PICTURE: les blocs de la maquette Figma (écran 3), puis les vrais portraits de la série.
+   COLOUR : blanc, bleu #0342ce dominant, vert #32d32c, rouge #ec2013 en accent, + jaune, orange, menthe, ciel.
+   TYPE   : Sirca Display (repli Marcellus) pour les titres, LT Brewery (repli Jost) pour le texte. */
+:root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--blue:#0342ce;--green:#32d32c;--mint:#2de395;--red:#ec2013;--sky:#17bcf0;--orange:#f86903;--yellow:#fdd60e;
+--disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--txt);overflow-x:clip}
+img{display:block;max-width:100%}
+h1,h2,h3{font-family:var(--disp);font-weight:400;margin:0;line-height:1.02;text-wrap:balance}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+
+/* barre fixe */
+.top{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:14px;padding:10px max(3vw,14px);background:rgba(255,255,255,.92);backdrop-filter:blur(6px)}
+.top .brand{font-size:clamp(15px,1.6vw,20px);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.top nav{flex:1;display:flex;gap:4px;height:8px;max-width:420px;margin-inline:auto}
+.top nav a{flex:1;background:#e6e6e6;position:relative;overflow:hidden}
+.top nav a i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;background:var(--c)}
+.pill{border:1.5px solid var(--ink);background:none;border-radius:999px;padding:9px 16px;min-height:44px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.pill.on{background:var(--ink);color:#fff}
+.pill.cta{background:var(--red);border-color:var(--red);color:#fff}
+.student{position:fixed;left:10px;bottom:10px;z-index:49;font-size:12px;background:#fff;border:1px solid #ccc;padding:4px 8px;border-radius:4px}
+
+/* SCÈNE 1 : l'affiche de la maquette, en coordonnées 1280×832 */
+#s1{height:100vh;display:grid;place-items:center;padding-top:56px;position:relative}
+.poster{position:relative;width:min(100vw,(100vh - 70px)*1.538);aspect-ratio:1280/832;container-type:inline-size}
+.poster .b{position:absolute;transform:scaleX(0)}
+.poster .t{position:absolute;white-space:nowrap;line-height:1}
+.poster .disp{font-family:var(--disp);font-size:10cqw}
+.poster .sm{font-size:4.3cqw}
+.scrollcue{position:absolute;left:50%;bottom:2.5cqw;transform:translateX(-50%);font-size:2.6cqw;text-align:center}
+.scrollcue span{display:block;animation:cue 1.6s infinite}
+@keyframes cue{50%{transform:translateY(6px)}}
+.enter{position:absolute;left:2.5cqw;bottom:6cqw;display:flex;gap:10px;flex-wrap:wrap}
+.pan{padding:clamp(40px,7vw,110px) 0 clamp(40px,6vw,80px);overflow:hidden}
+.pan h2{font-size:clamp(32px,4.5vw,56px);padding-inline:max(5vw,16px);max-width:900px}
+.pan p{padding-inline:max(5vw,16px);max-width:640px}
+.strip{display:flex;gap:clamp(14px,2vw,28px);padding-inline:max(5vw,16px);margin-top:32px;width:max-content}
+.strip figure{margin:0;width:clamp(200px,24vw,320px)}
+.strip img{aspect-ratio:3/4;object-fit:cover;width:100%}
+figcaption{font-size:13px;margin-top:6px}
+
+/* SCÈNE 2 : manifeste */
+.mani{min-height:100vh;display:grid;align-content:center;gap:28px;padding:110px max(5vw,16px) 60px;position:relative}
+.wordmark{font-family:var(--disp);font-size:clamp(48px,13vw,190px);line-height:.9;white-space:nowrap;display:flex;perspective:600px}
+.wordmark .l{display:inline-grid;justify-items:center}
+.wordmark .l b{font-weight:400;display:block;grid-area:1/1;backface-visibility:hidden}
+.wordmark .l b+b{transform:rotateX(-90deg);color:var(--blue)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 6vw;max-width:1100px}
+.gloss p{margin:0;font-size:clamp(18px,1.6vw,22px)}
+.gloss em{font-style:normal;background:var(--yellow);padding:0 4px}
+.hl{font-family:var(--disp);font-size:clamp(26px,3.4vw,46px);line-height:1.15;max-width:1050px;padding:60px max(5vw,16px) 100px;margin:0}
+.hl .w{color:#d4d4d4;transition:color .3s}
+.hl .w.on{color:var(--ink)}
+.hl .w.k.on{color:var(--red)}
+.route{height:100vh;overflow:hidden;position:relative;background:var(--bg)}
+.track{display:flex;height:100%;width:max-content}
+.panel{width:min(100vw,1100px);height:100%;flex:none;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4vw;padding:90px max(5vw,16px) 60px;position:relative}
+.panel h3{font-size:clamp(36px,5.2vw,66px)}
+.panel .yr{font-size:14px;margin:0 0 10px}
+.panel p{font-size:clamp(17px,1.4vw,20px);max-width:44ch}
+.panel .pic{height:min(62vh,560px);position:relative}
+.panel .pic img{width:100%;height:100%;object-fit:cover}
+.panel .pic .blk{position:absolute;inset:auto -18px -18px auto;width:55%;height:40%;background:var(--c);z-index:-1}
+.panel .mono{height:min(62vh,560px);background:var(--c);display:grid;place-items:center;font-family:var(--disp);font-size:clamp(60px,10vw,150px);color:#fff}
+.line{position:absolute;left:0;right:0;bottom:42px;height:4px;background:#eee}
+.line i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--green),var(--yellow),var(--orange),var(--red),var(--blue))}
+
+/* SCÈNE 3 : anatomie d'un portrait */
+.ana{height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:4vw;padding:80px max(5vw,16px) 30px;background:#f4f1ea}
+.stack{position:relative;height:min(80vh,820px);aspect-ratio:1017/1400;margin-inline:auto;perspective:1400px}
+.stack img{position:absolute;inset:0;width:100%;height:100%;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .6s,filter .6s}
+.stack .inner{clip-path:inset(11.1% 13.7% 11.3% 13.8%)}
+.stack .frame{clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,13.8% 11.1%,13.8% 88.7%,86.3% 88.7%,86.3% 11.1%,13.8% 11.1%)}
+.stack .base{opacity:0}
+[data-step="1"] .inner{opacity:.18;filter:grayscale(1)}
+[data-step="1"] .frame{transform:translateZ(90px) scale(1.04)}
+[data-step="2"] .frame{opacity:.15;filter:grayscale(1)}
+[data-step="2"] .inner{transform:translateZ(40px)}
+[data-step="3"] .frame{opacity:.4}
+[data-step="4"] .inner,[data-step="4"] .frame{animation:beat .52s infinite}
+@keyframes beat{0%{transform:scale(1)}12%{transform:scale(1.025)}}
+.hot{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);opacity:0;transform:scale(0);transition:.4s;padding:0}
+[data-step="3"] .hot{opacity:1;transform:scale(1)}
+.hot span{position:absolute;left:36px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:13px;padding:4px 8px;white-space:nowrap;opacity:0;transition:.3s;pointer-events:none}
+.hot:hover span,.hot:focus span,.hot.open span{opacity:1}
+.steps{position:relative;min-height:360px}
+.steps .num{font-size:14px;margin-bottom:14px;display:flex;gap:6px}
+.steps .num i{width:26px;height:6px;background:#d8d8d8}
+.steps .num i.on{background:var(--blue)}
+.step{position:absolute;inset:34px 0 auto;opacity:0;transform:translateY(24px);transition:.5s;pointer-events:none}
+.step.on{opacity:1;transform:none;pointer-events:auto}
+.step h3{font-size:clamp(32px,3.8vw,52px);margin-bottom:16px}
+.step p{font-size:clamp(17px,1.35vw,20px);max-width:46ch;margin:0 0 12px}
+.step q{quotes:none;font-family:var(--disp);font-size:clamp(22px,2.2vw,30px);display:block;line-height:1.2}
+
+/* SCÈNE 4 : rencontre sonore */
+.son{background:#0b0b0b;color:#fff;padding:clamp(60px,8vw,120px) max(5vw,16px);position:relative;overflow:hidden}
+.son h2{font-size:clamp(40px,6vw,84px);max-width:900px}
+.son .intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:5vw;align-items:end;margin-bottom:48px}
+.son .intro p{font-size:clamp(17px,1.4vw,20px);max-width:52ch}
+.eq{display:flex;align-items:flex-end;gap:5px;height:clamp(140px,22vw,260px);margin-bottom:34px}
+.eq i{flex:1;background:var(--c);height:8%;transition:height .08s linear;min-width:3px}
+.deck{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pad{background:#1b1b1b;border:2px solid #333;color:#fff;text-align:left;padding:14px;min-height:170px;display:grid;grid-template-rows:auto 1fr auto;gap:8px;position:relative;overflow:hidden}
+.pad.on{border-color:var(--c);background:#161616}
+.pad.on::before{content:"";position:absolute;inset:auto 0 0;height:6px;background:var(--c)}
+.pad b{font-weight:500;font-size:19px}
+.pad small{color:#bdbdbd;font-size:14px;line-height:1.35}
+.pad img{height:70px;width:70px;object-fit:cover;border-radius:4px;justify-self:end;margin-top:-56px}
+.pad .st{font-size:13px;color:var(--c)}
+.gnawa{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:34px;font-size:14px;color:#cfcfcf}
+.gnawa span::before{content:"";display:inline-block;width:12px;height:12px;background:var(--c);margin-right:7px;vertical-align:-1px;border:1px solid #555}
+.acid{position:relative}
+.acid img{width:100%;aspect-ratio:4/3;object-fit:cover;filter:grayscale(.2) contrast(1.05)}
+
+/* SCÈNE 5 : infos */
+.info{padding:clamp(60px,8vw,120px) max(5vw,16px) 40px;position:relative}
+.info h2{font-size:clamp(40px,6vw,84px);margin-bottom:10px}
+.bars{display:flex;height:22px;margin:24px 0 40px}
+.bars i{flex:var(--f);background:var(--c);transform-origin:left;transform:scaleX(0)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:36px 4vw}
+.grid h3{font-family:var(--txt);font-size:15px;font-weight:500;border-top:2px solid var(--ink);padding-top:10px;margin-bottom:10px}
+.grid p,.grid li{margin:0 0 6px}
+.grid ul{list-style:none;padding:0;margin:0}
+.grid li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e3e3e3;padding:5px 0}
+.grid li b{font-weight:500;white-space:nowrap}
+.buy{display:flex;flex-wrap:wrap;align-items:center;gap:18px 30px;margin:56px 0 20px;background:var(--blue);color:#fff;padding:clamp(24px,4vw,48px)}
+.buy h3{font-size:clamp(30px,4vw,54px);flex:1 1 380px}
+.buy a{background:var(--yellow);color:var(--ink);text-decoration:none;padding:16px 28px;font-size:19px;font-weight:500;min-height:44px}
+footer{padding:28px max(5vw,16px) 70px;font-size:13px;color:#555;border-top:1px solid #ddd}
+footer p{max-width:110ch;margin:0 0 8px}
+
+@media(max-width:760px){
+  .top .brand{font-size:13px}.top nav{display:none}
+  .panel{grid-template-columns:1fr;width:100vw;align-content:center;gap:20px}
+  .panel .pic,.panel .mono{height:34vh}
+  .ana{grid-template-columns:1fr;grid-template-rows:52vh 1fr;gap:12px;padding-top:66px}
+  .stack{height:50vh}
+  .steps{min-height:250px}.step h3{font-size:28px;margin-bottom:8px}.step p{font-size:16px}
+  .son .intro{grid-template-columns:1fr}
+  .deck{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .poster .enter{bottom:-70px}
+  #s1{height:auto;min-height:85vh}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Philharmonie de Paris</span>
+  <nav aria-label="Scènes">
+    <a href="#s1" style="--c:var(--blue)" aria-label="Scène 1, accroche"><i></i></a>
+    <a href="#s2" style="--c:var(--green)" aria-label="Scène 2, manifeste"><i></i></a>
+    <a href="#s3" style="--c:var(--yellow)" aria-label="Scène 3, anatomie d'un portrait"><i></i></a>
+    <a href="#s4" style="--c:var(--orange)" aria-label="Scène 4, Acid Arab"><i></i></a>
+    <a href="#s5" style="--c:var(--red)" aria-label="Scène 5, infos pratiques"><i></i></a>
+  </nav>
+  <button class="pill snd" aria-pressed="false">Son : off</button>
+  <a class="pill cta" href="#s5">Billets</a>
+</header>
+<p class="student">Projet étudiant LISAA, prototype non officiel</p>
+
+<main>
+<!-- SCÈNE 1 — ACCROCHE SENSORIELLE -->
+<section id="s1">
+  <div class="poster" id="poster">
+    <div class="t" style="left:2.5%;top:3.8%;font-size:5cqw">PHILHARMONIE DE PARIS</div>
+    <div class="t disp" style="left:2.5%;top:12.9%">HASSAN HAJJAJ</div>
+    <div class="t disp" style="left:2.5%;top:27.5%">MY ROCK STARS</div>
+    <div class="t sm" style="left:2.5%;top:46.2%">Exposition</div>
+    <div class="t sm" style="left:47.7%;top:46.2%">22 Septembre</div>
+    <div class="t sm" style="left:82.4%;top:46.2%">2026</div>
+    <div class="t sm" style="left:65.2%;top:55.3%">25 Avril</div>
+    <div class="t sm" style="left:87.3%;top:55.3%">2027</div>
+    <div class="enter">
+      <button class="pill on snd-start">▶ Entrer avec le son</button>
+      <a class="pill" href="#s2">Sans le son</a>
+    </div>
+    <div class="scrollcue">Scroll<span>↓</span></div>
+  </div>
+</section>
+<section class="pan">
+  <h2>Un panthéon personnel où se croisent stars mondiales et musiciens gnawa</h2>
+  <p>Près de 40 portraits, de Billie Eilish à Rachid Taha, mis en scène dans un grand salon marocain pop.</p>
+  <div class="strip" id="strip"></div>
+</section>
+
+<!-- SCÈNE 2 — MANIFESTE ET DÉMARCHE -->
+<section id="s2">
+  <div class="mani" id="mani">
+    <div class="wordmark" id="word" aria-label="Andy Warhol devient Andy Wahloo"></div>
+    <div class="gloss">
+      <p>Surnommé « Andy Wahloo » par son ami Rachid Taha, en clin d'œil à Andy Warhol.</p>
+      <p><em>andi walou</em> : « je n'ai rien du tout » en arabe maghrébin. Le pop art, version récupération.</p>
+    </div>
+  </div>
+  <p class="hl" id="hl">Hassan Hajjaj brouille les clichés dans un télescopage entre culture africaine de la *récupération et culture *pop, utilisant les objets de la société de consommation et *détournant les logos des grandes marques du luxe ou de la street culture.</p>
+  <div class="route" id="route">
+    <div class="track" id="track"></div>
+    <div class="line"><i id="lineFill"></i></div>
+  </div>
+</section>
+
+<!-- SCÈNE 3 — ANATOMIE D'UN PORTRAIT -->
+<section id="s3">
+  <div class="ana" id="ana" data-step="0">
+    <div class="stack" id="stack">
+      <img class="base" src="img/keziah.jpg" alt="">
+      <img class="inner" src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, chemise blanche et pantalon bleu, sur fond rose, dans un cadre de boîtes bleues">
+      <img class="frame" src="img/keziah.jpg" alt="">
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<!-- SCÈNE 4 — RENCONTRE SONORE -->
+<section id="s4" class="son">
+  <div class="intro">
+    <div>
+      <h2>Acid Arab remixe le salon</h2>
+      <p>Le collectif signe la création sonore de l'exposition : sons traditionnels des cultures arabes, basses électroniques et pulsations du monde. Ici, c'est vous qui mixez. Activez chaque piste.</p>
+    </div>
+    <figure class="acid" style="margin:0"><img src="img/acidarab.jpg" alt="Les trois membres d'Acid Arab"><figcaption style="color:#aaa">Acid Arab © Julien Mignot</figcaption></figure>
+  </div>
+  <div class="eq" id="eq" aria-hidden="true"></div>
+  <div class="deck" id="deck"></div>
+  <div class="gnawa" aria-label="Couleurs du rituel gnawa">
+    <span style="--c:var(--blue)">bleu, esprits du ciel et de la mer</span>
+    <span style="--c:var(--green)">vert, saints musulmans</span>
+    <span style="--c:#000">noir, esprits de la forêt</span>
+    <span style="--c:var(--red)">rouge, esprits des abattoirs</span>
+    <span style="--c:var(--yellow)">jaune et</span><span style="--c:#8c4bd6">mauve, esprits des femmes</span>
+  </div>
+</section>
+
+<!-- SCÈNE 5 — INFORMATIONS PRATIQUES -->
+<section id="s5" class="info">
+  <h2>Hassan Hajjaj, My Rock Stars</h2>
+  <p style="font-size:20px;margin:0">Musée de la musique, Philharmonie de Paris. Du 22 septembre 2026 au 25 avril 2027.</p>
+  <div class="bars" id="bars">
+    <i style="--c:var(--blue);--f:5"></i><i style="--c:var(--green);--f:2"></i><i style="--c:var(--mint);--f:1"></i><i style="--c:var(--red);--f:3"></i><i style="--c:var(--yellow);--f:2"></i><i style="--c:var(--orange);--f:1"></i><i style="--c:var(--sky);--f:1"></i>
+  </div>
+  <div class="grid">
+    <div><h3>Horaires</h3>
+      <ul><li>Mardi au vendredi <b>12 h à 18 h</b></li><li>Samedi et dimanche <b>10 h à 18 h</b></li><li>Lundi <b>fermé</b></li></ul></div>
+    <div><h3>Tarifs</h3>
+      <ul><li>Plein tarif <b>12 €</b></li><li>Jeunes 26 à 28 ans <b>10 €</b></li><li>Moins de 26 ans <b>6 €</b></li><li>Moins de 12 ans <b>gratuit</b></li></ul></div>
+    <div><h3>Lieu et accès</h3>
+      <p>221 avenue Jean-Jaurès, 75019 Paris</p><p>Métro ligne 5, tramway 3b, Porte de Pantin</p>
+      <p>Gratuit pour la personne en situation de handicap et son accompagnateur.</p></div>
+    <div><h3>Visite guidée</h3>
+      <p>Tous les samedis à 11 h, jusqu'au 30 janvier 2027.</p><p>16 €, entrée de l'exposition incluse.</p>
+      <p>Livret-jeu gratuit pour les enfants dès 6 ans.</p></div>
+  </div>
+  <div class="buy">
+    <h3>Venez poser avec les rock stars</h3>
+    <a href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver mon billet →</a>
+  </div>
+</section>
+</main>
+<footer>
+  <p><b>Projet étudiant</b> réalisé dans le cadre du workshop storyscrolling LISAA. Site non officiel, usage strictement pédagogique.</p>
+  <p>Textes et informations : dossier de presse de l'exposition, Philharmonie de Paris. Commissariat : Marion Challier et Inès Geoffroy. Création sonore : Acid Arab. Le son de ce prototype est une simulation synthétisée, pas la création originale.</p>
+  <p>Crédits photographiques : œuvres © Hassan Hajjaj (Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 ; Mariam &amp; Amadou, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432). Portrait de Hassan Hajjaj © Jenny Fremont. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Tbel et guembri, Collection Musée de la musique © Julie Toupance.</p>
+</footer>
+
+<script src="js/gsap.min.js"></script>
+<script src="js/ScrollTrigger.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- contenu ---------- */
+// blocs de la maquette Figma (écran 3), en px sur 1280×832
+const BLOCKS=[[0,133,883,226,'blue','left'],[883,133,397,226,'green','right'],[1088,246,192,113,'mint','right'],[1199,311,81,48,'red','right'],[1240,335,40,24,'sky','right'],
+[556,359,562,31,'orange','left'],[1118,359,162,31,'blue','right'],[171,359,385,16,'mint','left'],[171,375,385,15,'green','left'],
+[966,390,316,54,'yellow','right'],[463,390,503,54,'red','left'],[450,390,13,54,'orange','left'],[437,390,13,54,'yellow','left']];
+const poster=$('#poster');
+poster.insertAdjacentHTML('afterbegin',BLOCKS.map(([x,y,w,h,c,o])=>`<div class="b" style="left:${x/12.8}%;top:${y/8.32}%;width:${w/12.8}%;height:${h/8.32}%;background:var(--${c});transform-origin:${o}"></div>`).join(''));
+
+const STARS=[['billie','Billie Eilish, 2019/1440'],['alicia-swizz','Alicia & Swizz, 2023/1444'],['souad-massi','Souad Massi, 2018/1440'],['amadou-mariam','Mariam & Amadou, 2017/1438'],['caravane','Caravane, 2011/1432']];
+$('#strip').innerHTML=STARS.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c} © Hassan Hajjaj</figcaption></figure>`).join('');
+
+const A='Andy Warhol', B='Andy Wahloo';
+$('#word').innerHTML=[...A].map((ch,i)=>`<span class="l">${ch===' '?'&nbsp;':`<b>${ch}</b>`}${ch!==B[i]?`<b>${B[i]}</b>`:''}</span>`).join('');
+
+$('#hl').innerHTML=$('#hl').textContent.split(' ').map(w=>w.startsWith('*')?`<span class="w k">${w.slice(1)}</span>`:`<span class="w">${w}</span>`).join(' ');
+
+const ROUTE=[
+ ['Larache','Début des années 1960','Une enfance dans la petite ville portuaire marocaine de Larache, près de Tanger. La musique gnawa imprègne déjà le quotidien.','larache','green'],
+ ['Larache à Londres','1970s','Il arrive à Londres à 13 ans, dans le quartier populaire d’Islington. Il quitte l’école et la maison à 16 ans et se rapproche des scènes diasporiques.',null,'blue','13'],
+ ['Sound systems','Années 1980','Reggae, dub, hip-hop : il organise des soirées sound system dans des sous-sols de Kentish Town. De cette culture du remix, il tire une pratique décomplexée de la mode et du design.',null,'red','dub'],
+ ['Camden, Covent Garden','Fin des années 1980','Il ouvre une boutique, confectionne des vêtements et s’initie seul à la photographie, au Polaroid. En 1989, il photographie le groupe London Posse.','hajjaj','orange'],
+];
+$('#track').innerHTML=ROUTE.map(([t,y,p,img,c,mono])=>`<article class="panel" style="--c:var(--${c})"><div><p class="yr">${y}</p><h3>${t}</h3><p>${p}</p></div>${img?`<div class="pic"><img src="img/${img}.jpg" alt="${img==='larache'?'Vue de Larache vers 1960, avenue bordée de palmiers':'Hassan Hajjaj, appareil photo en main'}" loading="lazy"><span class="blk"></span></div>`:`<div class="mono">${mono}</div>`}</article>`).join('');
+
+const STEPS=[
+ ['Keziah Jones, 2011/1432','Une œuvre emblématique de la série My Rock Stars. Faites défiler : le portrait se démonte couche par couche. Les deux dates suivent le calendrier grégorien et le calendrier hégirien.'],
+ ['Le cadre','Des boîtes de conserve empilées et répétées. Elles rappellent le zellige marocain autant que les Campbell’s Soup d’Andy Warhol. Le cadre fait partie de l’œuvre.'],
+ ['Le décor','Un textile coloré tendu derrière le modèle, comme chez les photographes maliens Malick Sidibé et Seydou Keïta qui l’ont inspiré. Souvent en lumière naturelle.'],
+ ['Le stylisme','Hajjaj habille lui-même ses modèles : vêtements faits sur mesure, lunettes, chapeaux, chaussettes. Touchez les points jaunes.'],
+ ['La séance','<q>« Je mets un morceau et je photographie en rythme. C’est presque comme si je dansais avec l’appareil photo et avec le modèle. »</q>'],
+ ['Le récit','<q>« Quand je fais le portrait du chanteur Keziah Jones, c’est tout à la fois Paris et le Nigeria en une seule photo. »</q><p style="margin-top:12px">Hassan Hajjaj, entretien avec Taous Dahmani.</p>'],
+];
+$('#steps').innerHTML=`<div class="num">${STEPS.map(()=>'<i></i>').join('')}</div>`+STEPS.map(([h,p])=>`<div class="step"><h3>${h}</h3>${p.startsWith('<')?p:`<p>${p}</p>`}</div>`).join('');
+const HOTS=[[40,17,'Bonnet tricoté et lunettes miroir'],[52,30,'Chemise blanche, pochette rouge'],[44,56,'Pantalon imprimé feuillage bleu'],[50,82,'Baskets montantes léopard'],[78,45,'Fond : tissu rose tendu']];
+$('#stack').insertAdjacentHTML('beforeend',HOTS.map(([x,y,t])=>`<button class="hot" style="left:${x}%;top:${y}%" aria-label="${t}"><span>${t}</span></button>`).join(''));
+$$('.hot').forEach(h=>h.addEventListener('click',()=>h.classList.toggle('open')));
+
+const COLORS=['blue','green','mint','red','sky','orange','yellow'];
+$('#eq').innerHTML=Array.from({length:48},(_,i)=>`<i style="--c:var(--${COLORS[i%7]})"></i>`).join('');
+const PADS=[['beat','Basse électro','Kick et basse acide, la signature club d’Acid Arab.','blue',null],['qraqeb','Qraqeb','Crotales de métal, le rythme ternaire entêtant des choristes.','yellow',null],['tbel','Tbel','Tambour frappé aux baguettes, il guide les cortèges.','red','tbel'],['guembri','Guembri','Luth-tambour dont les mélodies personnifient les esprits.','green','guembri']];
+$('#deck').innerHTML=PADS.map(([k,t,d,c,img])=>`<button class="pad" data-k="${k}" style="--c:var(--${c})" aria-pressed="false"><b>${t}</b><small>${d}</small>${img?`<img src="img/${img}.jpg" alt="">`:'<span></span>'}<span class="st">▶ activer</span></button>`).join('');
+
+/* ---------- son : boucle gnawa × électro synthétisée (à remplacer par la vraie piste) ---------- */
+let ctx,master,an,timer,step=0,next=0;const on={beat:false,qraqeb:false,tbel:false,guembri:false};
+const BPM=118,SPB=60/BPM/3; // 12 croches ternaires par mesure
+function init(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.7;an=ctx.createAnalyser();an.fftSize=128;master.connect(an);an.connect(ctx.destination)}
+function env(node,t,a,d,peak){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d);node.connect(g);g.connect(master);return g}
+function kick(t){const o=ctx.createOscillator();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);env(o,t,.003,.35,1);o.start(t);o.stop(t+.4)}
+function acid(t,f){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.Q.value=14;fl.frequency.setValueAtTime(1800,t);fl.frequency.exponentialRampToValueAtTime(180,t+.16);o.connect(fl);env(fl,t,.005,.2,.22);o.start(t);o.stop(t+.25)}
+let nb;function noise(t,len,hp,v){if(!nb){nb=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.connect(f);env(f,t,.001,len,v);s.start(t);s.stop(t+len+.05)}
+function tom(t,f,v){const o=ctx.createOscillator();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.25);env(o,t,.002,.45,v);o.start(t);o.stop(t+.5)}
+function pluck(t,f){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=f;const o2=ctx.createOscillator();o2.type='square';o2.frequency.value=f*1.002;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(1400,t);fl.frequency.exponentialRampToValueAtTime(300,t+.3);o.connect(fl);o2.connect(fl);env(fl,t,.004,.5,.28);o.start(t);o2.start(t);o.stop(t+.55);o2.stop(t+.55)}
+const RIFF=[55,0,0,65.4,0,73.4,55,0,82.4,73.4,0,65.4]; const ACID=[55,55,110,55,82.4,55,110,98];
+function tick(){while(next<ctx.currentTime+.12){const s=step%12,t=next;
+  if(on.beat){if(s%3===0)kick(t);if(s%3===2)acid(t,ACID[(step/3|0)%8])}
+  if(on.qraqeb){noise(t,s%3===1?.04:.07,6000,s%3===0?.5:.3)}
+  if(on.tbel&&[0,5,8].includes(s))tom(t,s===0?120:160,.8)
+  if(on.guembri&&RIFF[s])pluck(t,RIFF[s]);
+  next+=SPB;step++}}
+const data=new Uint8Array(64),bars=$$('#eq i');
+function draw(){if(ctx&&Object.values(on).some(Boolean)){an.getByteFrequencyData(data);bars.forEach((b,i)=>b.style.height=8+data[(i*1.2|0)%64]/255*92+'%')}requestAnimationFrame(draw)}
+function setTrack(k,v){on[k]=v;const p=$(`.pad[data-k="${k}"]`);p.classList.toggle('on',v);p.setAttribute('aria-pressed',v);p.querySelector('.st').textContent=v?'■ en lecture':'▶ activer';
+  const any=Object.values(on).some(Boolean);$('.snd').textContent='Son : '+(any?'on':'off');$('.snd').classList.toggle('on',any);$('.snd').setAttribute('aria-pressed',any);
+  if(any&&!timer){init();ctx.resume();next=ctx.currentTime+.05;timer=setInterval(tick,25)}if(!any&&timer){clearInterval(timer);timer=null;bars.forEach(b=>b.style.height='8%')}}
+$$('.pad').forEach(p=>p.addEventListener('click',()=>{try{setTrack(p.dataset.k,!on[p.dataset.k])}catch(e){}}));
+$('.snd-start').addEventListener('click',()=>{try{setTrack('beat',true);setTrack('qraqeb',true)}catch(e){}document.getElementById('s1').nextElementSibling.scrollIntoView({behavior:'smooth'})});
+$('.snd').addEventListener('click',()=>{const any=Object.values(on).some(Boolean);try{if(any)Object.keys(on).forEach(k=>setTrack(k,false));else{setTrack('beat',true);setTrack('qraqeb',true)}}catch(e){}});
+requestAnimationFrame(draw);
+
+/* ---------- scroll ---------- */
+const stepEls=$$('.step'),dots=$$('.steps .num i'),ana=$('#ana');
+function setStep(n){ana.dataset.step=n;stepEls.forEach((e,i)=>e.classList.toggle('on',i===n));dots.forEach((d,i)=>d.classList.toggle('on',i<=n))}
+setStep(0);
+if(!window.gsap||RM){$$('.poster .b').forEach(b=>b.style.transform='none');$$('.wordmark .l b+b').forEach(b=>{b.style.transform='none';b.previousElementSibling.style.opacity=0});$$('.hl .w').forEach(w=>w.classList.add('on'));$$('.bars i').forEach(b=>b.style.transform='none');$('#route').style.height='auto';$('#track').style.cssText='flex-direction:column;width:auto';stepEls.forEach(e=>e.classList.add('on'));$('.steps').style.minHeight='0';stepEls.forEach(e=>e.style.position='static');}
+else{
+gsap.registerPlugin(ScrollTrigger);
+// 1. l'affiche se construit bloc par bloc, comme un égaliseur qui monte
+const tl1=gsap.timeline({scrollTrigger:{trigger:'#s1',start:'top top',end:'+=120%',pin:true,scrub:.6}});
+tl1.to('.poster .b',{scaleX:1,ease:'power3.out',stagger:{each:.08,from:'start'},duration:.5}).to('.scrollcue',{opacity:0,duration:.2},0);
+gsap.to('#strip',{x:()=>-(document.getElementById('strip').scrollWidth-innerWidth+40),ease:'none',scrollTrigger:{trigger:'.pan',start:'top 70%',end:'bottom top',scrub:true,invalidateOnRefresh:true}});
+// 2. Warhol devient Wahloo
+const tl2=gsap.timeline({scrollTrigger:{trigger:'#mani',start:'top top',end:'+=110%',pin:true,scrub:.5}});
+$$('.wordmark .l').forEach((l,i)=>{const bs=l.querySelectorAll('b');if(bs.length===2){tl2.to(bs[0],{rotateX:90,duration:.3},i*.05).to(bs[1],{rotateX:0,duration:.3},i*.05+.15)}});
+tl2.from('.gloss p',{y:40,opacity:0,stagger:.2,duration:.4});
+const ws=$$('.hl .w');
+ScrollTrigger.create({trigger:'#hl',start:'top 80%',end:'bottom 45%',scrub:true,onUpdate:s=>{const n=Math.round(s.progress*ws.length);ws.forEach((w,i)=>w.classList.toggle('on',i<n))}});
+const track=$('#track');
+gsap.timeline({scrollTrigger:{trigger:'#route',start:'top top',end:()=>'+='+(track.scrollWidth-innerWidth+innerHeight*.3),pin:true,scrub:.6,invalidateOnRefresh:true}})
+ .to(track,{x:()=>-(track.scrollWidth-innerWidth),ease:'none'},0).to('#lineFill',{scaleX:1,ease:'none'},0);
+// 3. le portrait se démonte en 6 temps
+ScrollTrigger.create({trigger:'#ana',start:'top top',end:'+='+STEPS.length*70+'%',pin:true,onUpdate:s=>{const n=Math.min(STEPS.length-1,Math.floor(s.progress*STEPS.length));if(+ana.dataset.step!==n)setStep(n)}});
+// 4. l'égaliseur respire au scroll tant que le son est coupé
+ScrollTrigger.create({trigger:'#s4',start:'top bottom',end:'bottom top',onUpdate:s=>{if(Object.values(on).some(Boolean))return;bars.forEach((b,i)=>b.style.height=8+Math.abs(Math.sin(i*.45+s.progress*14))*55*(.4+.6*Math.sin(i*.13)**2)+'%')}});
+gsap.from('.pad',{y:40,opacity:0,stagger:.1,scrollTrigger:{trigger:'#deck',start:'top 85%'}});
+// 5. les bandes de couleur se posent
+gsap.to('.bars i',{scaleX:1,stagger:.08,duration:.6,ease:'power3.out',scrollTrigger:{trigger:'#bars',start:'top 85%'}});
+gsap.from('.buy',{y:60,opacity:0,scrollTrigger:{trigger:'.buy',start:'top 90%'}});
+// barre de progression par scène
+$$('.top nav a').forEach(a=>{const sec=$(a.getAttribute('href'));gsap.to(a.querySelector('i'),{scaleX:1,ease:'none',scrollTrigger:{trigger:sec,start:'top top',end:'bottom bottom',scrub:true}})});
+}
+}
+</script>
+</body>
+</html>

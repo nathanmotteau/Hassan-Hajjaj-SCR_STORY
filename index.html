@@ -26,28 +26,31 @@ button{font:inherit;cursor:pointer}
 
 /* barre fixe */
 .top{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:14px;padding:10px max(3vw,14px);background:rgba(255,255,255,.92);backdrop-filter:blur(6px)}
+.top .snd{margin-left:auto}
 .top .brand{font-size:clamp(15px,1.6vw,20px);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
-.top nav{flex:1;display:flex;gap:4px;height:8px;max-width:420px;margin-inline:auto}
-.top nav a{flex:1;background:#e6e6e6;position:relative;overflow:hidden}
-.top nav a i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;background:var(--c)}
 .pill{border:1.5px solid var(--ink);background:none;border-radius:999px;padding:9px 16px;min-height:44px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 .pill.on{background:var(--ink);color:#fff}
 .pill.cta{background:var(--red);border-color:var(--red);color:#fff}
 .student{position:fixed;left:10px;bottom:10px;z-index:49;font-size:12px;background:#fff;border:1px solid #ccc;padding:4px 8px;border-radius:4px}
 
-/* SCÈNE 1 : l'affiche de la maquette, en coordonnées 1280×832 */
-#s1{height:100vh;display:grid;place-items:center;padding-top:56px;position:relative}
-.poster{position:relative;width:min(100vw,(100vh - 70px)*1.538);aspect-ratio:1280/832;container-type:inline-size}
+/* SCÈNE 1 : plein écran, mêmes coordonnées que les frames Figma « Enter » (1280×832).
+   x en largeur d'écran, y en hauteur d'écran : les blocs remplissent toujours l'écran comme dans la maquette.
+   Le texte est mis à l'échelle sur le plus petit des deux rapports pour ne jamais se déformer. */
+#s1{height:100vh;height:100svh;position:relative;overflow:hidden}
+.poster{position:absolute;inset:0;container-type:size}
 .poster .blk{position:absolute;inset:0;overflow:hidden}
 .poster .b{position:absolute;left:0;top:0;will-change:transform,width,height}
-.poster .t{position:absolute;white-space:nowrap;line-height:1;z-index:2}
-.poster .scrollcue,.poster .enter{z-index:3}
-.poster .disp{font-family:var(--disp);font-size:8.6cqw}
-.poster .sm{font-size:4.3cqw}
-.scrollcue{position:absolute;left:50%;bottom:2.5cqw;transform:translateX(-50%);font-size:2.6cqw;text-align:center}
-.scrollcue span{display:block;animation:cue 1.6s infinite}
-@keyframes cue{50%{transform:translateY(6px)}}
-.enter{position:absolute;left:2.5cqw;bottom:6cqw;display:flex;gap:10px;flex-wrap:wrap}
+.poster .t,.poster .logo,.poster .cue{position:absolute;left:calc(var(--x)*100cqw/1280);top:calc(var(--y)*100cqh/832);z-index:2}
+.poster .t{white-space:nowrap;line-height:normal;font-size:calc(var(--s)*min(100cqw,153.85cqh)/1280)}
+.poster .disp{font-family:var(--disp)}
+.poster .top3{z-index:3}
+.poster .logo{width:calc(55*min(100cqw,153.85cqh)/1280);left:auto;right:calc(37*100cqw/1280)}
+.poster .t.mid{left:50%;transform:translateX(-50%)}
+.poster .band{position:absolute;left:0;right:0;bottom:0;height:calc(42*100cqh/832);z-index:2;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.2));pointer-events:none}
+.poster .cue{left:50%;width:calc(12*min(100cqw,153.85cqh)/1280);transform:translateX(-50%);z-index:3;animation:cue 1.6s infinite}
+@keyframes cue{50%{translate:0 6px}}
+body.intro .top{opacity:0;pointer-events:none}
+.top{transition:opacity .35s}
 .pan{padding:clamp(40px,7vw,110px) 0 clamp(40px,6vw,80px);overflow:hidden}
 .pan h2{font-size:clamp(32px,4.5vw,56px);padding-inline:max(5vw,16px);max-width:900px}
 .pan p{padding-inline:max(5vw,16px);max-width:640px}
@@ -159,7 +162,7 @@ footer{padding:28px max(5vw,16px) 70px;font-size:13px;color:#555;border-top:1px 
 footer p{max-width:110ch;margin:0 0 8px}
 
 @media(max-width:760px){
-  .top .brand{font-size:13px}.top nav{display:none}
+  .top .brand{font-size:13px}
   .panel{grid-template-columns:1fr;width:100vw;align-content:center;gap:20px}
   .panel .pic,.panel .mono{height:34vh}
   .ana{grid-template-columns:1fr;grid-template-rows:52vh 1fr;gap:12px;padding-top:66px}
@@ -167,22 +170,13 @@ footer p{max-width:110ch;margin:0 0 8px}
   .steps{min-height:250px}.step h3{font-size:28px;margin-bottom:8px}.step p{font-size:16px}
   .son .intro{grid-template-columns:1fr}
   .deck{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .poster .enter{bottom:-70px}
-  #s1{height:auto;min-height:85vh}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="intro">
 <header class="top">
   <span class="brand">Philharmonie de Paris</span>
-  <nav aria-label="Scènes">
-    <a href="#s1" style="--c:var(--blue)" aria-label="Scène 1, accroche"><i></i></a>
-    <a href="#s2" style="--c:var(--green)" aria-label="Scène 2, manifeste"><i></i></a>
-    <a href="#s3" style="--c:var(--yellow)" aria-label="Scène 3, anatomie d'un portrait"><i></i></a>
-    <a href="#s4" style="--c:var(--orange)" aria-label="Scène 4, Acid Arab"><i></i></a>
-    <a href="#s5" style="--c:var(--red)" aria-label="Scène 5, infos pratiques"><i></i></a>
-  </nav>
   <button class="pill snd" aria-pressed="false">Son : off</button>
   <a class="pill cta" href="#s5">Billets</a>
 </header>
@@ -193,19 +187,18 @@ footer p{max-width:110ch;margin:0 0 8px}
 <section id="s1">
   <div class="poster" id="poster">
     <div class="blk" id="blk" aria-hidden="true"></div>
-    <div class="t" style="left:2.5%;top:3.8%;font-size:5cqw;z-index:3">PHILHARMONIE DE PARIS</div>
-    <div class="t disp sw" data-by="R3" style="left:2.5%;top:12.9%">HASSAN HAJJAJ</div>
-    <div class="t disp sw" data-by="R3" style="left:2.5%;top:27.5%">MY ROCK STARS</div>
-    <div class="t sm sw" data-by="R15" style="left:2.5%;top:46.2%">Exposition</div>
-    <div class="t sm sw" data-by="R15" style="left:47.7%;top:46.2%">22 Septembre</div>
-    <div class="t sm sw" data-by="R15" style="left:82.4%;top:46.2%">2026</div>
-    <div class="t sm sw" data-by="R15" style="left:65.2%;top:55.3%">25 Avril</div>
-    <div class="t sm sw" data-by="R15" style="left:87.3%;top:55.3%">2027</div>
-    <div class="enter">
-      <button class="pill on snd-start">▶ Entrer avec le son</button>
-      <a class="pill" href="#s2">Sans le son</a>
-    </div>
-    <div class="scrollcue">Scroll<span>↓</span></div>
+    <h1 class="t top3" style="--x:32;--y:32;--s:64;font:inherit;font-size:calc(64*min(100cqw,153.85cqh)/1280);margin:0">PHILHARMONIE DE PARIS</h1>
+    <img class="logo sw" data-by="R3" src="img/logo-philharmonie.png" alt="" style="--y:32">
+    <p class="t disp sw" data-by="R3" style="--x:32;--y:107;--s:128;margin:0">HASSAN HAJJAJ</p>
+    <p class="t disp sw" data-by="R3" style="--x:32;--y:229;--s:128;margin:0">MY ROCK STARS</p>
+    <p class="t sw" data-by="R15" style="--x:32;--y:384;--s:55;margin:0">Exposition</p>
+    <p class="t sw" data-by="R15" style="--x:610;--y:384;--s:55;margin:0">22 Septembre</p>
+    <p class="t sw" data-by="R15" style="--x:1055;--y:384;--s:55;margin:0">2026</p>
+    <p class="t sw" data-by="R15" style="--x:835;--y:460;--s:55;margin:0">25 Avril</p>
+    <p class="t sw" data-by="R15" style="--x:1118;--y:460;--s:55;margin:0">2027</p>
+    <p class="t mid top3" style="--y:736;--s:45;margin:0">Scroll</p>
+    <svg class="cue" style="--y:790" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 0v22M1 17l5 5 5-5" fill="none" stroke="#000" stroke-width="1.5"/></svg>
+    <div class="band" aria-hidden="true"></div>
   </div>
 </section>
 <section class="pan">
@@ -352,9 +345,9 @@ const byName=Object.fromEntries(BL.map(o=>[o.n,o]));
 const sweeps=$$('.poster .sw');
 // rendu au pixel entier : deux bords voisins tombent sur le même pixel, donc aucun liseré blanc entre les blocs
 function drawBlocks(){
-  const k=poster.clientWidth/1280;
+  const k=poster.clientWidth/1280,ky=poster.clientHeight/832;
   BL.forEach(({el,cur:{x,y,w,h}})=>{
-    const l=Math.round(x*k),t=Math.round(y*k),r=Math.round((x+w)*k),bt=Math.round((y+h)*k);
+    const l=Math.round(x*k),t=Math.round(y*ky),r=Math.round((x+w)*k),bt=Math.round((y+h)*ky);
     el.style.transform=`translate(${l}px,${t}px)`;el.style.width=Math.max(0,r-l)+'px';el.style.height=Math.max(0,bt-t)+'px';
   });
 }
@@ -368,7 +361,18 @@ function drawSweep(){
     t.style.clipPath=`inset(0 ${Math.max(0,right-edge)}px 0 0)`;
   });
 }
-drawBlocks();addEventListener('resize',()=>{drawBlocks();drawSweep()});
+// le titre doit tenir dans le bloc bleu (comme sur le Figma) quelle que soit la police chargée et la taille d'écran
+const titles=$$('.poster .disp');
+function fitTitle(){
+  const kx=poster.clientWidth/1280,ky=poster.clientHeight/832;
+  titles.forEach(t=>t.style.fontSize='100px');
+  const wmax=Math.max(...titles.map(t=>t.offsetWidth));
+  const fs=Math.min(100*(835*kx)/wmax,128*Math.min(kx,ky),226*ky/1.77);
+  const top=133*ky-.203*fs+Math.max(0,(226*ky-1.77*fs)/2);
+  titles.forEach((t,i)=>{t.style.fontSize=fs+'px';t.style.top=(top+i*.953*fs)+'px'});
+}
+fitTitle();document.fonts?.ready.then(()=>{fitTitle();drawSweep()});
+drawBlocks();addEventListener('resize',()=>{fitTitle();drawBlocks();drawSweep()});
 
 const STARS=[['billie','Billie Eilish, 2019/1440'],['alicia-swizz','Alicia & Swizz, 2023/1444'],['souad-massi','Souad Massi, 2018/1440'],['amadou-mariam','Mariam & Amadou, 2017/1438'],['caravane','Caravane, 2011/1432']];
 $('#strip').innerHTML=STARS.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c} © Hassan Hajjaj</figcaption></figure>`).join('');
@@ -425,7 +429,7 @@ function setTrack(k,v){on[k]=v;const p=$(`.pad[data-k="${k}"]`);p.classList.togg
   const any=Object.values(on).some(Boolean);$('.snd').textContent='Son : '+(any?'on':'off');$('.snd').classList.toggle('on',any);$('.snd').setAttribute('aria-pressed',any);
   if(any&&!timer){init();ctx.resume();next=ctx.currentTime+.05;timer=setInterval(tick,25)}if(!any&&timer){clearInterval(timer);timer=null;bars.forEach(b=>b.style.height='8%')}}
 $$('.pad').forEach(p=>p.addEventListener('click',()=>{try{setTrack(p.dataset.k,!on[p.dataset.k])}catch(e){}}));
-$('.snd-start').addEventListener('click',()=>{try{setTrack('beat',true);setTrack('qraqeb',true)}catch(e){}document.getElementById('s1').nextElementSibling.scrollIntoView({behavior:'smooth'})});
+$('.snd-start')?.addEventListener('click',()=>{try{setTrack('beat',true);setTrack('qraqeb',true)}catch(e){}document.getElementById('s1').nextElementSibling.scrollIntoView({behavior:'smooth'})});
 $('.snd').addEventListener('click',()=>{const any=Object.values(on).some(Boolean);try{if(any)Object.keys(on).forEach(k=>setTrack(k,false));else{setTrack('beat',true);setTrack('qraqeb',true)}}catch(e){}});
 requestAnimationFrame(draw);
 
@@ -439,7 +443,7 @@ gsap.registerPlugin(ScrollTrigger);
 // 1. intro « Enter » : les blocs balaient le titre et les dates, couvrent l'écran, se replient puis sortent à gauche
 const A_END=1;
 const tl1=gsap.timeline({scrollTrigger:{trigger:'#s1',start:'top top',end:'+=300%',pin:true,scrub:.6},
-  onUpdate(){introDone=tl1.time()>=A_END;drawBlocks();drawSweep()}});
+  onUpdate(){introDone=tl1.time()>=A_END;document.body.classList.toggle('intro',tl1.progress()<.98);drawBlocks();drawSweep()}});
 // chaque bloc a son propre tween, mais tous partagent le même temps et la même courbe dans une phase :
 // comme deux voisins ont un bord commun au début et à la fin, ce bord reste commun pendant tout le mouvement
 const to=(o,r,dur,at,ease)=>tl1.to(o.cur,{x:r[0],y:r[1],w:r[2],h:r[3],duration:dur,ease},at);
@@ -449,7 +453,7 @@ BL.forEach(o=>{
   to(o,o.d,.7,2.3,'power2.in');      // sortir : 3:45 → 3:74
 });
 tl1.set(byName.R2.el,{autoAlpha:0},1).set(byName.R3.el,{autoAlpha:0},2.1)
-   .to('.poster .enter',{autoAlpha:0,duration:.2},0).to({},{duration:.2},3);
+   .to({},{duration:.2},3);
 gsap.to('#strip',{x:()=>-(document.getElementById('strip').scrollWidth-innerWidth+40),ease:'none',scrollTrigger:{trigger:'.pan',start:'top 70%',end:'bottom top',scrub:true,invalidateOnRefresh:true}});
 // 2. Warhol devient Wahloo
 const tl2=gsap.timeline({scrollTrigger:{trigger:'#mani',start:'top top',end:'+=110%',pin:true,scrub:.5}});
@@ -471,7 +475,6 @@ gsap.from('.pad',{y:40,opacity:0,stagger:.1,scrollTrigger:{trigger:'#deck',start
 gsap.to('.bars i',{scaleX:1,stagger:.08,duration:.6,ease:'power3.out',scrollTrigger:{trigger:'#bars',start:'top 85%'}});
 gsap.from('.buy',{y:60,opacity:0,scrollTrigger:{trigger:'.buy',start:'top 90%'}});
 // barre de progression par scène
-$$('.top nav a').forEach(a=>{const sec=$(a.getAttribute('href'));gsap.to(a.querySelector('i'),{scaleX:1,ease:'none',scrollTrigger:{trigger:sec,start:'top top',end:'bottom bottom',scrub:true}})});
 }
 }
 </script>

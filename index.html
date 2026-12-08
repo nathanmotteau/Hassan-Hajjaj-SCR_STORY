@@ -4,546 +4,388 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hassan Hajjaj, My Rock Stars</title>
-<meta name="claude:search" content="Prototype de site storyscrolling pour l'exposition Hassan Hajjaj My Rock Stars, projet étudiant. On fait défiler cinq scènes animées : affiche en blocs de couleurs pop, manifeste Andy Wahloo et parcours de Larache à Londres, anatomie interactive d'un portrait, table de mixage sonore gnawa et électro, puis infos pratiques et billetterie. Fond blanc, aplats de couleurs vives, grandes typographies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Marcellus&display=swap" rel="stylesheet">
 <style>
-/* VOICE  : joyeux, irrévérencieux, mais tenu comme une affiche d'institution.
-   IDEA   : le cadre de boîtes de conserve de Hajjaj = blocs de couleur qui se rangent au rythme du scroll, comme un égaliseur.
-   PICTURE: les blocs de la maquette Figma (écran 3), puis les vrais portraits de la série.
-   COLOUR : blanc, bleu #0342ce dominant, vert #32d32c, rouge #ec2013 en accent, + jaune, orange, menthe, ciel.
-   TYPE   : Sirca Display (repli Marcellus) pour les titres, LT Brewery (repli Jost) pour le texte. */
+/* V2 « deux cadres »
+   IDEA   : comme dans les photos de Hajjaj, la page est faite de deux cadres. Dans le premier, un vinyle
+            sert de molette. Immobile au repos ; quand on le fait tourner, des objets (boîtes, cassettes,
+            disques) sortent et remplissent les bordures, et le second cadre change de chapitre.
+   COLOUR : blanc, bleu #0342ce, vert #32d32c, menthe #2de395, rouge #ec2013, ciel #17bcf0, orange #f86903, jaune #fdd60e.
+   TYPE   : Sirca Display (repli Marcellus) titres, LT Brewery (repli Jost) texte. */
 :root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--blue:#0342ce;--green:#32d32c;--mint:#2de395;--red:#ec2013;--sky:#17bcf0;--orange:#f86903;--yellow:#fdd60e;
---disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif}
+--disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif;
+--c:var(--blue);--cell:clamp(26px,3.4vmin,44px)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--txt);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--txt)}
 img{display:block;max-width:100%}
 h1,h2,h3{font-family:var(--disp);font-weight:400;margin:0;line-height:1.02;text-wrap:balance}
+p{margin:0}
 a{color:inherit}
-button{font:inherit;cursor:pointer}
+button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 
-/* barre fixe */
-.top{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:14px;padding:10px max(3vw,14px);background:rgba(255,255,255,.92);backdrop-filter:blur(6px)}
-.top .snd{margin-left:auto}
-.top .brand{font-size:clamp(15px,1.6vw,20px);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
-.pill{border:1.5px solid var(--ink);background:none;border-radius:999px;padding:9px 16px;min-height:44px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-.pill.on{background:var(--ink);color:#fff}
-.pill.cta{background:var(--red);border-color:var(--red);color:#fff}
-.student{position:fixed;left:10px;bottom:10px;z-index:49;font-size:12px;background:#fff;border:1px solid #ccc;padding:4px 8px;border-radius:4px}
+/* en-tête */
+.top{display:flex;align-items:center;gap:14px;padding:12px max(3vw,14px);font-size:clamp(13px,1.3vw,16px);text-transform:uppercase;letter-spacing:.03em}
+.top .logo{width:20px}
+.top .cta{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;padding:9px 16px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;text-transform:none;letter-spacing:0}
 
-/* SCÈNE 1 : plein écran, mêmes coordonnées que les frames Figma « Enter » (1280×832).
-   x en largeur d'écran, y en hauteur d'écran : les blocs remplissent toujours l'écran comme dans la maquette.
-   Le texte est mis à l'échelle sur le plus petit des deux rapports pour ne jamais se déformer. */
-#s1{height:100vh;height:100svh;position:relative;overflow:hidden}
-.poster{position:absolute;inset:0;container-type:size}
-.poster .blk{position:absolute;inset:0;overflow:hidden}
-.poster .b{position:absolute;left:0;top:0;will-change:transform,width,height}
-.poster .t,.poster .logo,.poster .cue{position:absolute;left:calc(var(--x)*100cqw/1280);top:calc(var(--y)*100cqh/832);z-index:2}
-.poster .t{white-space:nowrap;line-height:normal;font-size:calc(var(--s)*min(100cqw,153.85cqh)/1280)}
-.poster .disp{font-family:var(--disp)}
-.poster .top3{z-index:3}
-.poster .logo{width:calc(55*min(100cqw,153.85cqh)/1280);left:auto;right:calc(37*100cqw/1280)}
-.poster .t.mid{left:50%;transform:translateX(-50%)}
-.poster .band{position:absolute;left:0;right:0;bottom:0;height:calc(42*100cqh/832);z-index:2;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.2));pointer-events:none}
-.poster .cue{left:50%;width:calc(12*min(100cqw,153.85cqh)/1280);transform:translateX(-50%);z-index:3;animation:cue 1.6s infinite}
-@keyframes cue{50%{translate:0 6px}}
-body.intro .top{opacity:0;pointer-events:none}
-.top{transition:opacity .35s}
-.pan{padding:clamp(40px,7vw,110px) 0 clamp(40px,6vw,80px);overflow:hidden}
-.pan h2{font-size:clamp(32px,4.5vw,56px);padding-inline:max(5vw,16px);max-width:900px}
-.pan p{padding-inline:max(5vw,16px);max-width:640px}
-.strip{display:flex;gap:clamp(14px,2vw,28px);padding-inline:max(5vw,16px);margin-top:32px;width:max-content}
-.strip figure{margin:0;width:clamp(200px,24vw,320px)}
+/* scène : deux cadres */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,2.4vw,36px);padding:0 max(3vw,14px);height:calc(100svh - 64px - 52px);min-height:520px}
+.frame{position:relative;padding:var(--cell);background:#fff;box-shadow:0 18px 40px -24px rgba(0,0,0,.35)}
+.frame::before{content:"";position:absolute;inset:0;border:2px solid var(--ink);pointer-events:none}
+.slots{position:absolute;inset:0;pointer-events:none}
+.slot{position:absolute;width:var(--cell);height:var(--cell);display:grid;place-items:center}
+.slot::after{content:"";position:absolute;inset:22%;border:1.5px dashed #c9c9c9;border-radius:3px}
+.slot.full::after{display:none}
+.slot svg{width:86%;height:86%;position:relative;z-index:1}
+.inner{position:relative;height:100%;overflow:hidden;border:2px solid var(--ink)}
+
+/* cadre 1 : le disque */
+.deck{background:
+  radial-gradient(circle at 25% 25%,var(--yellow) 0 9%,transparent 9.5%) 0 0/64px 64px,
+  radial-gradient(circle at 75% 75%,var(--red) 0 9%,transparent 9.5%) 0 0/64px 64px,
+  repeating-linear-gradient(45deg,var(--sky) 0 14px,var(--blue) 14px 28px);
+  display:grid;place-items:center}
+.deck::after{content:"";position:absolute;inset:0;background:var(--c);mix-blend-mode:multiply;opacity:.35;transition:background .5s}
+.disc-wrap{position:relative;z-index:2;width:min(82%,74vh);aspect-ratio:1}
+.disc{position:absolute;inset:0;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.disc:active{cursor:grabbing}
+.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+.needle{position:absolute;left:50%;top:-4%;width:0;height:0;transform:translateX(-50%);border:14px solid transparent;border-top:22px solid #fff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));z-index:3;pointer-events:none}
+.hint{position:absolute;z-index:3;left:50%;bottom:4%;transform:translateX(-50%);background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.hint.gone{opacity:0}
+
+/* cadre 2 : les infos */
+.page{background:#fff}
+.chap{position:absolute;inset:0;padding:clamp(16px,2.4vw,34px);overflow:auto;visibility:hidden;display:flex;flex-direction:column;gap:14px}
+.chap.on{visibility:visible}
+.wipe{position:absolute;inset:0;background:var(--c);z-index:5;transform:scaleX(0);transform-origin:left;pointer-events:none}
+.kicker{display:flex;gap:10px;align-items:center;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.kicker b{background:var(--c);color:#fff;padding:2px 8px;font-weight:500}
+.chap h2{font-size:clamp(30px,4.2vw,64px)}
+.chap h3{font-size:clamp(20px,1.9vw,28px)}
+.lead{font-size:clamp(16px,1.35vw,20px);max-width:46ch}
+.ch0 h1{font-size:clamp(40px,6.6vw,104px);line-height:.92}
+.ch0 .dates{display:flex;flex-wrap:wrap;gap:8px}
+.ch0 .dates span{background:var(--c);color:#fff;padding:4px 10px;font-size:clamp(15px,1.3vw,19px)}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:auto}
 .strip img{aspect-ratio:3/4;object-fit:cover;width:100%}
-figcaption{font-size:13px;margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(14px,2vw,28px);align-items:start}
+.two img{width:100%;object-fit:cover}
+.word{font-family:var(--disp);font-size:clamp(28px,3.4vw,52px);line-height:1}
+.word s{color:#999;text-decoration-thickness:3px}
+.word ins{text-decoration:none;color:var(--c)}
+.mini{display:grid;gap:10px;font-size:15px}
+.mini p b{display:block;font-family:var(--disp);font-weight:400;font-size:19px}
+.ana{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:clamp(14px,2vw,28px);align-items:start}
+.pic{position:relative}
+.hot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:var(--yellow);font-size:13px;font-weight:500;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.hot.on{background:var(--ink);color:#fff}
+.layers{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.layers li{border-left:5px solid var(--c);padding:6px 10px;font-size:15px;cursor:pointer;transition:background .2s}
+.layers li b{font-family:var(--disp);font-weight:400;font-size:18px;display:block}
+.layers li.on{background:#f2f2f2}
+q{quotes:none;font-style:italic}
+.gnawa{display:flex;flex-wrap:wrap;gap:6px}
+.gnawa span{border-left:14px solid var(--g);padding:2px 8px;font-size:13px;background:#f4f4f4}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;font-size:15px}
+.grid ul{margin:4px 0 0;padding:0;list-style:none}
+.grid li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e3e3e3;padding:3px 0}
+.buy{display:inline-flex;align-self:flex-start;background:var(--red);color:#fff;text-decoration:none;padding:12px 20px;font-size:18px;margin-top:auto}
 
-/* SCÈNE 2 : manifeste */
-.mani{min-height:100vh;display:grid;align-content:center;gap:28px;padding:110px max(5vw,16px) 60px;position:relative}
-.wordmark{font-family:var(--disp);font-size:clamp(48px,13vw,190px);line-height:.9;white-space:nowrap;display:flex;perspective:600px}
-.wordmark .l{display:inline-grid;justify-items:center}
-.wordmark .l b{font-weight:400;display:block;grid-area:1/1;backface-visibility:hidden}
-.wordmark .l b+b{transform:rotateX(-90deg);color:var(--blue)}
-.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 6vw;max-width:1100px}
-.gloss p{margin:0;font-size:clamp(18px,1.6vw,22px)}
-.gloss em{font-style:normal;background:var(--yellow);padding:0 4px}
-.hl{font-family:var(--disp);font-size:clamp(26px,3.4vw,46px);line-height:1.15;max-width:1050px;padding:60px max(5vw,16px) 100px;margin:0}
-.hl .w{color:#d4d4d4;transition:color .3s}
-.hl .w.on{color:var(--ink)}
-.hl .w.k.on{color:var(--red)}
-.route{height:100vh;overflow:hidden;position:relative;background:var(--bg)}
-.track{display:flex;height:100%;width:max-content}
-.panel{width:min(100vw,1100px);height:100%;flex:none;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4vw;padding:90px max(5vw,16px) 60px;position:relative}
-.panel h3{font-size:clamp(36px,5.2vw,66px)}
-.panel .yr{font-size:14px;margin:0 0 10px}
-.panel p{font-size:clamp(17px,1.4vw,20px);max-width:44ch}
-.panel .pic{height:min(62vh,560px);position:relative}
-.panel .pic img{width:100%;height:100%;object-fit:cover}
-.panel .pic .blk{position:absolute;inset:auto -18px -18px auto;width:55%;height:40%;background:var(--c);z-index:-1}
-.panel .mono{height:min(62vh,560px);background:var(--c);display:grid;place-items:center;font-family:var(--disp);font-size:clamp(60px,10vw,150px);color:#fff}
-.vol{height:100vh;position:relative;overflow:hidden;background:linear-gradient(#cfe3f3,#f4f1ea)}
-.vol canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.vol #volCv{-webkit-mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 55%,transparent 100%)}
-.vol #clouds{pointer-events:none}
-.vol .cap{position:absolute;left:max(5vw,16px);bottom:clamp(40px,8vh,90px);max-width:min(520px,88vw);background:#fff;padding:22px 24px;border-left:10px solid var(--c);opacity:0;transform:translateY(20px);transition:.6s}
-.vol .cap.on{opacity:1;transform:none}
-.vol .cap h3{font-size:clamp(34px,4.4vw,60px);margin:4px 0 10px}
-.vol .cap p{margin:0;font-size:clamp(16px,1.3vw,19px)}
-.vol .cap .yr{font-size:14px}
-.vol .src{position:absolute;right:max(3vw,12px);bottom:14px;font-size:12px;background:rgba(255,255,255,.85);padding:3px 8px}
-.vol .flat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
-.line{position:absolute;left:0;right:0;bottom:42px;height:4px;background:#eee}
-.line i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--green),var(--yellow),var(--orange),var(--red),var(--blue))}
+/* navigation de secours */
+.dots{display:flex;justify-content:center;gap:6px;padding:10px 14px;flex-wrap:wrap}
+.dots button{border:1.5px solid var(--ink);background:none;border-radius:999px;padding:5px 12px;font-size:13px;min-height:34px}
+.dots button[aria-current="true"]{background:var(--c);border-color:var(--c);color:#fff}
 
-/* SCÈNE 3 : anatomie d'un portrait */
-.ana{height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:4vw;padding:80px max(5vw,16px) 30px;background:#f4f1ea}
-.stack{position:relative;height:min(80vh,820px);aspect-ratio:1017/1400;margin-inline:auto;perspective:1400px}
-.stack img{position:absolute;inset:0;width:100%;height:100%;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .6s,filter .6s}
-.stack .inner{clip-path:inset(11.1% 13.7% 11.3% 13.8%)}
-.stack .frame{clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,13.8% 11.1%,13.8% 88.7%,86.3% 88.7%,86.3% 11.1%,13.8% 11.1%)}
-.stack .base{opacity:0}
-[data-step="1"] .inner{opacity:.18;filter:grayscale(1)}
-[data-step="1"] .frame{transform:translateZ(90px) scale(1.04)}
-[data-step="2"] .frame{opacity:.15;filter:grayscale(1)}
-[data-step="2"] .inner{transform:translateZ(40px)}
-[data-step="3"] .frame{opacity:.4}
-[data-step="4"] .inner,[data-step="4"] .frame{animation:beat .52s infinite}
-@keyframes beat{0%{transform:scale(1)}12%{transform:scale(1.025)}}
-.hot{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);opacity:0;transform:scale(0);transition:.4s;padding:0}
-[data-step="3"] .hot{opacity:1;transform:scale(1)}
-.hot span{position:absolute;left:36px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:13px;padding:4px 8px;white-space:nowrap;opacity:0;transition:.3s;pointer-events:none}
-.hot:hover span,.hot:focus span,.hot.open span{opacity:1}
-.steps{position:relative;min-height:360px}
-.steps .num{font-size:14px;margin-bottom:14px;display:flex;gap:6px}
-.steps .num i{width:26px;height:6px;background:#d8d8d8}
-.steps .num i.on{background:var(--blue)}
-.step{position:absolute;inset:34px 0 auto;opacity:0;transform:translateY(24px);transition:.5s;pointer-events:none}
-.step.on{opacity:1;transform:none;pointer-events:auto}
-.step h3{font-size:clamp(32px,3.8vw,52px);margin-bottom:16px}
-.step p{font-size:clamp(17px,1.35vw,20px);max-width:46ch;margin:0 0 12px}
-.step q{quotes:none;font-family:var(--disp);font-size:clamp(22px,2.2vw,30px);display:block;line-height:1.2}
+/* objet qui jaillit */
+.fly{position:fixed;z-index:40;width:var(--cell);height:var(--cell);pointer-events:none}
+.fly svg{width:100%;height:100%}
 
-/* SCÈNE 4 : rencontre sonore */
-.son{background:#0b0b0b;color:#fff;padding:clamp(60px,8vw,120px) max(5vw,16px);position:relative;overflow:hidden}
-.son h2{font-size:clamp(40px,6vw,84px);max-width:900px}
-.son .intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:5vw;align-items:end;margin-bottom:48px}
-.son .intro p{font-size:clamp(17px,1.4vw,20px);max-width:52ch}
-.eq{display:flex;align-items:flex-end;gap:5px;height:clamp(140px,22vw,260px);margin-bottom:34px}
-.eq i{flex:1;background:var(--c);height:8%;transition:height .08s linear;min-width:3px}
-.deck{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.pad{background:#1b1b1b;border:2px solid #333;color:#fff;text-align:left;padding:14px;min-height:170px;display:grid;grid-template-rows:auto 1fr auto;gap:8px;position:relative;overflow:hidden}
-.pad.on{border-color:var(--c);background:#161616}
-.pad.on::before{content:"";position:absolute;inset:auto 0 0;height:6px;background:var(--c)}
-.pad b{font-weight:500;font-size:19px}
-.pad small{color:#bdbdbd;font-size:14px;line-height:1.35}
-.pad img{height:70px;width:70px;object-fit:cover;border-radius:4px;justify-self:end;margin-top:-56px}
-.pad .st{font-size:13px;color:var(--c)}
-.gnawa{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:34px;font-size:14px;color:#cfcfcf}
-.gnawa span::before{content:"";display:inline-block;width:12px;height:12px;background:var(--c);margin-right:7px;vertical-align:-1px;border:1px solid #555}
-.acid{position:relative}
-.acid img{width:100%;aspect-ratio:4/3;object-fit:cover;filter:grayscale(.2) contrast(1.05)}
+footer{padding:22px max(3vw,14px) 40px;font-size:12px;color:#555;border-top:1px solid #ddd;margin-top:18px;display:grid;gap:6px}
 
-/* SCÈNE 5 : infos */
-.info{padding:clamp(60px,8vw,120px) max(5vw,16px) 40px;position:relative}
-.info h2{font-size:clamp(40px,6vw,84px);margin-bottom:10px}
-.bars{display:flex;height:22px;margin:24px 0 40px}
-.bars i{flex:var(--f);background:var(--c);transform-origin:left;transform:scaleX(0)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:36px 4vw}
-.grid h3{font-family:var(--txt);font-size:15px;font-weight:500;border-top:2px solid var(--ink);padding-top:10px;margin-bottom:10px}
-.grid p,.grid li{margin:0 0 6px}
-.grid ul{list-style:none;padding:0;margin:0}
-.grid li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e3e3e3;padding:5px 0}
-.grid li b{font-weight:500;white-space:nowrap}
-.buy{display:flex;flex-wrap:wrap;align-items:center;gap:18px 30px;margin:56px 0 20px;background:var(--blue);color:#fff;padding:clamp(24px,4vw,48px)}
-.buy h3{font-size:clamp(30px,4vw,54px);flex:1 1 380px}
-.buy a{background:var(--yellow);color:var(--ink);text-decoration:none;padding:16px 28px;font-size:19px;font-weight:500;min-height:44px}
-footer{padding:28px max(5vw,16px) 70px;font-size:13px;color:#555;border-top:1px solid #ddd}
-footer p{max-width:110ch;margin:0 0 8px}
-
-@media(max-width:760px){
-  .top .brand{font-size:13px}
-  .panel{grid-template-columns:1fr;width:100vw;align-content:center;gap:20px}
-  .panel .pic,.panel .mono{height:34vh}
-  .ana{grid-template-columns:1fr;grid-template-rows:52vh 1fr;gap:12px;padding-top:66px}
-  .stack{height:50vh}
-  .steps{min-height:250px}.step h3{font-size:28px;margin-bottom:8px}.step p{font-size:16px}
-  .son .intro{grid-template-columns:1fr}
-  .deck{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:820px){
+  .stage{grid-template-columns:1fr;height:auto;min-height:0}
+  .frame.f1{height:min(92vw,62svh)}
+  .frame.f2{height:auto;min-height:70svh}
+  .page .chap{position:relative;inset:auto;display:none}
+  .page .chap.on{display:flex}
+  .two,.ana,.grid{grid-template-columns:1fr}
+  .strip{grid-template-columns:repeat(3,1fr)}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.deck::after{transition:none}}
 </style>
 </head>
-<body class="intro">
+<body>
 <header class="top">
-  <span class="brand">Philharmonie de Paris</span>
-  <button class="pill snd" aria-pressed="false">Son : off</button>
-  <a class="pill cta" href="#s5">Billets</a>
+  <img class="logo" src="img/logo-philharmonie.png" alt="">
+  <span>Philharmonie de Paris</span>
+  <a class="cta" href="#" data-go="4">Infos et billets</a>
 </header>
-<p class="student">Projet étudiant LISAA, prototype non officiel</p>
 
-<main>
-<!-- SCÈNE 1 — ACCROCHE SENSORIELLE -->
-<section id="s1">
-  <div class="poster" id="poster">
-    <div class="blk" id="blk" aria-hidden="true"></div>
-    <h1 class="t top3" style="--x:32;--y:32;--s:64;font:inherit;font-size:calc(64*min(100cqw,153.85cqh)/1280);margin:0">PHILHARMONIE DE PARIS</h1>
-    <img class="logo sw" data-by="R3" src="img/logo-philharmonie.png" alt="" style="--y:32">
-    <p class="t disp sw" data-by="R3" style="--x:32;--y:107;--s:128;margin:0">HASSAN HAJJAJ</p>
-    <p class="t disp sw" data-by="R3" style="--x:32;--y:229;--s:128;margin:0">MY ROCK STARS</p>
-    <p class="t sw" data-by="R15" style="--x:32;--y:384;--s:55;margin:0">Exposition</p>
-    <p class="t sw" data-by="R15" style="--x:610;--y:384;--s:55;margin:0">22 Septembre</p>
-    <p class="t sw" data-by="R15" style="--x:1055;--y:384;--s:55;margin:0">2026</p>
-    <p class="t sw" data-by="R15" style="--x:835;--y:460;--s:55;margin:0">25 Avril</p>
-    <p class="t sw" data-by="R15" style="--x:1118;--y:460;--s:55;margin:0">2027</p>
-    <p class="t mid top3" style="--y:736;--s:45;margin:0">Scroll</p>
-    <svg class="cue" style="--y:790" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 0v22M1 17l5 5 5-5" fill="none" stroke="#000" stroke-width="1.5"/></svg>
-    <div class="band" aria-hidden="true"></div>
-  </div>
-</section>
-<section class="pan">
-  <h2>Un panthéon personnel où se croisent stars mondiales et musiciens gnawa</h2>
-  <p>Près de 40 portraits, de Billie Eilish à Rachid Taha, mis en scène dans un grand salon marocain pop.</p>
-  <div class="strip" id="strip"></div>
-</section>
-
-<!-- SCÈNE 2 — MANIFESTE ET DÉMARCHE -->
-<section id="s2">
-  <div class="mani" id="mani">
-    <div class="wordmark" id="word" aria-label="Andy Warhol devient Andy Wahloo"></div>
-    <div class="gloss">
-      <p>Surnommé « Andy Wahloo » par son ami Rachid Taha, en clin d'œil à Andy Warhol.</p>
-      <p><em>andi walou</em> : « je n'ai rien du tout » en arabe maghrébin. Le pop art, version récupération.</p>
+<main class="stage">
+  <!-- CADRE 1 : la molette -->
+  <div class="frame f1">
+    <div class="slots" aria-hidden="true"></div>
+    <div class="inner deck">
+      <div class="disc-wrap">
+        <div class="needle"></div>
+        <div class="disc" id="disc" role="slider" tabindex="0" aria-label="Molette : faites tourner le disque pour changer de chapitre" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" aria-valuetext="Accroche">
+          <svg viewBox="-100 -100 200 200" aria-hidden="true">
+            <defs>
+              <radialGradient id="shine" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle r="99" fill="#111"/>
+            <g id="grooves" fill="none" stroke="#2a2a2a" stroke-width=".6"></g>
+            <g id="marks"></g>
+            <circle r="38" id="label" fill="var(--c)" style="transition:fill .5s"/>
+            <circle r="38" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 3"/>
+            <text y="-14" text-anchor="middle" fill="#fff" font-family="Marcellus,serif" font-size="11" letter-spacing=".5">HASSAN HAJJAJ</text>
+            <text y="2" text-anchor="middle" fill="#fff" font-family="Marcellus,serif" font-size="13">MY ROCK STARS</text>
+            <text y="18" text-anchor="middle" fill="#fff" font-family="Jost,sans-serif" font-size="7" id="side">FACE A · 01</text>
+            <circle r="3" fill="#fff"/>
+            <circle r="99" fill="url(#shine)"/>
+          </svg>
+        </div>
+      </div>
+      <p class="hint" id="hint">↻ Faites tourner le disque</p>
     </div>
   </div>
-  <p class="hl" id="hl">Hassan Hajjaj brouille les clichés dans un télescopage entre culture africaine de la *récupération et culture *pop, utilisant les objets de la société de consommation et *détournant les logos des grandes marques du luxe ou de la street culture.</p>
-  <div class="vol" id="vol">
-    <img class="flat" id="volFlat" src="img/larache.jpg" alt="">
-    <canvas id="volCv" aria-label="Vue aérienne d'une ville marocaine, traversée des nuages, puis vue aérienne de Londres"></canvas>
-    <canvas id="clouds" aria-hidden="true"></canvas>
-    <div class="cap" id="capA" style="--c:var(--green)"><p class="yr">Début des années 1960</p><h3>Larache</h3><p>Une enfance dans la petite ville portuaire marocaine de Larache, près de Tanger. La musique gnawa imprègne déjà le quotidien.</p></div>
-    <div class="cap" id="capB" style="--c:var(--blue)"><p class="yr">Années 1970</p><h3>Londres</h3><p>Il arrive à Londres à 13 ans, dans le quartier populaire d’Islington. Il quitte l’école et la maison à 16 ans et se rapproche des scènes diasporiques.</p></div>
-    <p class="src" id="volSrc"></p>
-  </div>
-  <div class="route" id="route">
-    <div class="track" id="track"></div>
-    <div class="line"><i id="lineFill"></i></div>
-  </div>
-</section>
 
-<!-- SCÈNE 3 — ANATOMIE D'UN PORTRAIT -->
-<section id="s3">
-  <div class="ana" id="ana" data-step="0">
-    <div class="stack" id="stack">
-      <img class="base" src="img/keziah.jpg" alt="">
-      <img class="inner" src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, chemise blanche et pantalon bleu, sur fond rose, dans un cadre de boîtes bleues">
-      <img class="frame" src="img/keziah.jpg" alt="">
+  <!-- CADRE 2 : les infos -->
+  <div class="frame f2">
+    <div class="slots" aria-hidden="true"></div>
+    <div class="inner page" id="page" aria-live="polite">
+      <div class="wipe" id="wipe"></div>
+
+      <section class="chap ch0 on" data-c="blue" data-name="Accroche">
+        <p class="kicker"><b>01</b> Exposition · Musée de la musique</p>
+        <h1>Hassan Hajjaj<br>My Rock Stars</h1>
+        <div class="dates"><span>22 septembre 2026</span><span>25 avril 2027</span></div>
+        <p class="lead">Près de 40 portraits, de Billie Eilish à Rachid Taha, mis en scène dans un grand salon marocain pop. Un panthéon personnel où se croisent stars mondiales et musiciens gnawa.</p>
+        <div class="strip">
+          <img src="img/billie.jpg" alt="Billie Eilish par Hassan Hajjaj">
+          <img src="img/keziah.jpg" alt="Keziah Jones par Hassan Hajjaj">
+          <img src="img/alicia-swizz.jpg" alt="Alicia Keys et Swizz Beatz par Hassan Hajjaj">
+          <img src="img/souad-massi.jpg" alt="Souad Massi par Hassan Hajjaj">
+          <img src="img/amadou-mariam.jpg" alt="Amadou et Mariam par Hassan Hajjaj">
+          <img src="img/caravane.jpg" alt="Caravane par Hassan Hajjaj">
+        </div>
+      </section>
+
+      <section class="chap" data-c="green" data-name="Manifeste">
+        <p class="kicker"><b>02</b> Manifeste et démarche</p>
+        <p class="word"><s>Andy Warhol</s><br><ins>Andy Wahloo</ins></p>
+        <div class="two">
+          <img src="img/hajjaj.jpg" alt="Hassan Hajjaj, appareil photo en main" style="aspect-ratio:4/5">
+          <div class="mini">
+            <p>Surnommé « Andy Wahloo » par son ami Rachid Taha. <em>Andi walou</em> : « je n'ai rien du tout » en arabe maghrébin. Le pop art, version récupération.</p>
+            <p>Il brouille les clichés entre culture africaine de la récupération et culture pop, détourne les logos du luxe et de la street culture.</p>
+            <p><b>Larache, années 1960</b>Une enfance dans une petite ville portuaire marocaine, près de Tanger. La musique gnawa imprègne le quotidien.</p>
+            <p><b>Londres, années 1970</b>Arrivé à 13 ans à Islington, il se rapproche des scènes diasporiques : sound systems, clubs, Camden.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chap" data-c="red" data-name="Anatomie d'un portrait">
+        <p class="kicker"><b>03</b> Anatomie d'un portrait</p>
+        <h2>Keziah Jones, 2011/1432</h2>
+        <div class="ana">
+          <div class="pic" id="pic">
+            <img src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, chemise blanche et pantalon bleu, sur fond rose, dans un cadre de boîtes bleues">
+          </div>
+          <ol class="layers" id="layers"></ol>
+        </div>
+      </section>
+
+      <section class="chap" data-c="orange" data-name="Acid Arab">
+        <p class="kicker"><b>04</b> Rencontre sonore</p>
+        <h2>Acid Arab remixe le salon</h2>
+        <div class="two">
+          <figure style="margin:0"><img src="img/acidarab.jpg" alt="Les trois membres d'Acid Arab" style="aspect-ratio:1"><figcaption style="font-size:12px;color:#777;margin-top:4px">Acid Arab © Julien Mignot</figcaption></figure>
+          <div class="mini">
+            <p>Le collectif signe la création sonore de l'exposition : sons traditionnels des cultures arabes, basses électroniques et pulsations du monde.</p>
+            <p><q>« Je mets un morceau et je photographie en rythme. C'est presque comme si je dansais avec l'appareil photo. »</q> Hassan Hajjaj</p>
+            <p><b>Les couleurs du rituel gnawa</b></p>
+            <div class="gnawa">
+              <span style="--g:var(--blue)">bleu, esprits du ciel et de la mer</span>
+              <span style="--g:var(--green)">vert, saints musulmans</span>
+              <span style="--g:#000">noir, esprits de la forêt</span>
+              <span style="--g:var(--red)">rouge, esprits des abattoirs</span>
+              <span style="--g:var(--yellow)">jaune et mauve, esprits des femmes</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chap" data-c="sky" data-name="Infos pratiques">
+        <p class="kicker"><b>05</b> Infos pratiques</p>
+        <h2>Venez poser avec les rock stars</h2>
+        <p class="lead">Musée de la musique, Philharmonie de Paris. Du 22 septembre 2026 au 25 avril 2027.</p>
+        <div class="grid">
+          <div><h3>Horaires</h3><ul><li>Mardi au vendredi <b>12 h à 18 h</b></li><li>Samedi et dimanche <b>10 h à 18 h</b></li><li>Lundi <b>fermé</b></li></ul></div>
+          <div><h3>Tarifs</h3><ul><li>Plein tarif <b>12 €</b></li><li>26 à 28 ans <b>10 €</b></li><li>Moins de 26 ans <b>6 €</b></li><li>Moins de 12 ans <b>gratuit</b></li></ul></div>
+          <div><h3>Accès</h3><p>221 avenue Jean-Jaurès, 75019 Paris. Métro 5, tramway 3b, Porte de Pantin.</p></div>
+          <div><h3>Visite guidée</h3><p>Samedis à 11 h jusqu'au 30 janvier 2027, 16 € entrée incluse. Livret-jeu gratuit dès 6 ans.</p></div>
+        </div>
+        <a class="buy" href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver mon billet →</a>
+      </section>
     </div>
-    <div class="steps" id="steps"></div>
   </div>
-</section>
-
-<!-- SCÈNE 4 — RENCONTRE SONORE -->
-<section id="s4" class="son">
-  <div class="intro">
-    <div>
-      <h2>Acid Arab remixe le salon</h2>
-      <p>Le collectif signe la création sonore de l'exposition : sons traditionnels des cultures arabes, basses électroniques et pulsations du monde. Ici, c'est vous qui mixez. Activez chaque piste.</p>
-    </div>
-    <figure class="acid" style="margin:0"><img src="img/acidarab.jpg" alt="Les trois membres d'Acid Arab"><figcaption style="color:#aaa">Acid Arab © Julien Mignot</figcaption></figure>
-  </div>
-  <div class="eq" id="eq" aria-hidden="true"></div>
-  <div class="deck" id="deck"></div>
-  <div class="gnawa" aria-label="Couleurs du rituel gnawa">
-    <span style="--c:var(--blue)">bleu, esprits du ciel et de la mer</span>
-    <span style="--c:var(--green)">vert, saints musulmans</span>
-    <span style="--c:#000">noir, esprits de la forêt</span>
-    <span style="--c:var(--red)">rouge, esprits des abattoirs</span>
-    <span style="--c:var(--yellow)">jaune et</span><span style="--c:#8c4bd6">mauve, esprits des femmes</span>
-  </div>
-</section>
-
-<!-- SCÈNE 5 — INFORMATIONS PRATIQUES -->
-<section id="s5" class="info">
-  <h2>Hassan Hajjaj, My Rock Stars</h2>
-  <p style="font-size:20px;margin:0">Musée de la musique, Philharmonie de Paris. Du 22 septembre 2026 au 25 avril 2027.</p>
-  <div class="bars" id="bars">
-    <i style="--c:var(--blue);--f:5"></i><i style="--c:var(--green);--f:2"></i><i style="--c:var(--mint);--f:1"></i><i style="--c:var(--red);--f:3"></i><i style="--c:var(--yellow);--f:2"></i><i style="--c:var(--orange);--f:1"></i><i style="--c:var(--sky);--f:1"></i>
-  </div>
-  <div class="grid">
-    <div><h3>Horaires</h3>
-      <ul><li>Mardi au vendredi <b>12 h à 18 h</b></li><li>Samedi et dimanche <b>10 h à 18 h</b></li><li>Lundi <b>fermé</b></li></ul></div>
-    <div><h3>Tarifs</h3>
-      <ul><li>Plein tarif <b>12 €</b></li><li>Jeunes 26 à 28 ans <b>10 €</b></li><li>Moins de 26 ans <b>6 €</b></li><li>Moins de 12 ans <b>gratuit</b></li></ul></div>
-    <div><h3>Lieu et accès</h3>
-      <p>221 avenue Jean-Jaurès, 75019 Paris</p><p>Métro ligne 5, tramway 3b, Porte de Pantin</p>
-      <p>Gratuit pour la personne en situation de handicap et son accompagnateur.</p></div>
-    <div><h3>Visite guidée</h3>
-      <p>Tous les samedis à 11 h, jusqu'au 30 janvier 2027.</p><p>16 €, entrée de l'exposition incluse.</p>
-      <p>Livret-jeu gratuit pour les enfants dès 6 ans.</p></div>
-  </div>
-  <div class="buy">
-    <h3>Venez poser avec les rock stars</h3>
-    <a href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver mon billet →</a>
-  </div>
-</section>
 </main>
+
+<nav class="dots" id="dots" aria-label="Chapitres"></nav>
+
 <footer>
   <p><b>Projet étudiant</b> réalisé dans le cadre du workshop storyscrolling LISAA. Site non officiel, usage strictement pédagogique.</p>
-  <p>Textes et informations : dossier de presse de l'exposition, Philharmonie de Paris. Commissariat : Marion Challier et Inès Geoffroy. Création sonore : Acid Arab. Le son de ce prototype est une simulation synthétisée, pas la création originale.</p>
-  <p>Crédits photographiques : œuvres © Hassan Hajjaj (Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 ; Mariam &amp; Amadou, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432). Portrait de Hassan Hajjaj © Jenny Fremont. Vue 3D de Tanger : « Tanja Marina Bay, Tangier, Morocco » © abelardviguier, CC BY 4.0, via SuperSplat. Vue 3D de Morden : capture Polycam de l'auteur du projet. Acid Arab © Julien Mignot. Vue de Larache, vers 1960. Tbel et guembri, Collection Musée de la musique © Julie Toupance.</p>
+  <p>Textes et informations : dossier de presse de l'exposition, Philharmonie de Paris. Commissariat : Marion Challier et Inès Geoffroy. Création sonore : Acid Arab.</p>
+  <p>Crédits photographiques : œuvres © Hassan Hajjaj (Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 ; Mariam &amp; Amadou, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432). Portrait de Hassan Hajjaj © Jenny Fremont. Acid Arab © Julien Mignot.</p>
 </footer>
 
 <script src="js/gsap.min.js"></script>
-<script src="js/ScrollTrigger.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/* ---------- contenu ---------- */
-// Intro « Enter » (Figma 2:60 → 3:4 → 3:45 → 3:74), en px sur 1280×832.
-// Chaque bloc est indépendant : [nom, couleur, départ, couvert, repli]. null = absent de la frame.
-const BLOCKS=[
-['R2','blue',[0,133,883,226],null,null],
-['R3','green',[883,133,397,226],[0,0,1280,359],null],
-['R10','mint',[1088,246,192,113],[661,180,619,179],[0,0,560,359]],
-['R11','red',[1199,311,81,48],[1019,283,261,76],[20,32,540,327]],
-['R12','sky',[1240,335,40,24],[1151,321,129,38],[80,70,480,289]],
-['R4','orange',[556,359,562,31],[444,359,649,31],[37,359,334,31]],
-['R9','blue',[1118,359,162,31],[1093,359,187,31],[371,359,335,31]],
-['R7','mint',[171,359,385,16],[0,359,444,16],[-192,359,229,16]],
-['R8','green',[171,375,385,15],[0,375,444,15],[-192,375,229,15]],
-['R5','yellow',[966,390,316,54],[803,390,479,54],[287,390,488,54]],
-['R6','red',[463,390,503,54],[39,390,764,54],[-12,390,299,54]],
-['R13','orange',[450,390,13,54],[20,390,19,54],null],
-['R14','yellow',[437,390,13,54],[0,390,20,54],null],
-['R15','blue',null,[0,444,640,239],[-52,444,479,292]],
-['R16','blue',null,[772,444,508,65],[442,444,383,79]],
-['R17','green',null,[640,444,132,143],[427,444,97,175]],
-['R20','sky',null,[772,509,508,78],[524,523,381,96]],
-['R21','red',null,[640,587,640,13],[427,619,478,16]],
-['R22','orange',null,[640,600,640,27],[427,635,478,33]],
-['R23','yellow',null,[640,627,640,56],[358,668,410,68]],
-['R19','mint',null,[0,683,382,62],[-72,683,274,62]],
-['R26','green',null,[0,745,382,12],[-72,745,274,12]],
-['R27','yellow',null,[0,757,382,75],[-72,757,274,74]],
-['R24','red',null,[382,683,552,150],[202,683,397,149]],
-['R25','blue',null,[934,683,346,150],[599,668,248,164]]];
-const poster=$('#poster'),blk=$('#blk');
-const BL=BLOCKS.map(([n,c,a,b,cc],i)=>{
-  // états manquants : un bloc qui arrive entre par la droite, un bloc qui disparaît sort par la gauche
-  const entering=!a;
-  if(!a)a=[b[0]+1280,b[1],b[2],b[3]]; // hors champ à droite, décalés ensemble : ils restent collés en arrivant
-  if(!b)b=a.slice();
-  if(!cc)cc=n==='R3'?[0,0,560,359]:n==='R2'?a.slice():n==='R13'?[-31,390,19,54]:[-51,390,20,54];
-  const d=[cc[0]-912,cc[1],cc[2],cc[3]]; // 3:74 : tout glisse ensemble hors champ à gauche
-  const el=document.createElement('div');el.className='b';el.style.background=`var(--${c})`;blk.appendChild(el);
-  return {n,i,el,entering,a,b,c:cc,d,cur:{x:a[0],y:a[1],w:a[2],h:a[3]}};
-});
-const byName=Object.fromEntries(BL.map(o=>[o.n,o]));
-const sweeps=$$('.poster .sw');
-// rendu au pixel entier : deux bords voisins tombent sur le même pixel, donc aucun liseré blanc entre les blocs
-function drawBlocks(){
-  const k=poster.clientWidth/1280,ky=poster.clientHeight/832;
-  BL.forEach(({el,cur:{x,y,w,h}})=>{
-    const l=Math.round(x*k),t=Math.round(y*ky),r=Math.round((x+w)*k),bt=Math.round((y+h)*ky);
-    el.style.transform=`translate(${l}px,${t}px)`;el.style.width=Math.max(0,r-l)+'px';el.style.height=Math.max(0,bt-t)+'px';
-  });
-}
-// le titre et les dates sont « balayés » : masqués à mesure que le bord gauche du bloc qui arrive les dépasse
-let introDone=false;
-function drawSweep(){
-  const k=poster.clientWidth/1280;
-  sweeps.forEach(t=>{
-    if(introDone){t.style.clipPath='inset(0 100% 0 0)';return}
-    const o=byName[t.dataset.by],edge=o.cur.x*k,right=Math.min(t.offsetLeft+t.offsetWidth,o.a[0]*k);
-    t.style.clipPath=`inset(0 ${Math.max(0,right-edge)}px 0 0)`;
-  });
-}
-// le titre doit tenir dans le bloc bleu (comme sur le Figma) quelle que soit la police chargée et la taille d'écran
-const titles=$$('.poster .disp');
-function fitTitle(){
-  const kx=poster.clientWidth/1280,ky=poster.clientHeight/832;
-  titles.forEach(t=>t.style.fontSize='100px');
-  const wmax=Math.max(...titles.map(t=>t.offsetWidth));
-  const fs=Math.min(100*(835*kx)/wmax,128*Math.min(kx,ky),226*ky/1.77);
-  const top=133*ky-.203*fs+Math.max(0,(226*ky-1.77*fs)/2);
-  titles.forEach((t,i)=>{t.style.fontSize=fs+'px';t.style.top=(top+i*.953*fs)+'px'});
-}
-fitTitle();document.fonts?.ready.then(()=>{fitTitle();drawSweep()});
-drawBlocks();addEventListener('resize',()=>{fitTitle();drawBlocks();drawSweep()});
-
-const STARS=[['billie','Billie Eilish, 2019/1440'],['alicia-swizz','Alicia & Swizz, 2023/1444'],['souad-massi','Souad Massi, 2018/1440'],['amadou-mariam','Mariam & Amadou, 2017/1438'],['caravane','Caravane, 2011/1432']];
-$('#strip').innerHTML=STARS.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c} © Hassan Hajjaj</figcaption></figure>`).join('');
-
-const A='Andy Warhol', B='Andy Wahloo';
-$('#word').innerHTML=[...A].map((ch,i)=>`<span class="l">${ch===' '?'&nbsp;':`<b>${ch}</b>`}${ch!==B[i]?`<b>${B[i]}</b>`:''}</span>`).join('');
-
-$('#hl').innerHTML=$('#hl').textContent.split(' ').map(w=>w.startsWith('*')?`<span class="w k">${w.slice(1)}</span>`:`<span class="w">${w}</span>`).join(' ');
-
-const ROUTE=[
- ['Sound systems','Années 1980','Reggae, dub, hip-hop : il organise des soirées sound system dans des sous-sols de Kentish Town. De cette culture du remix, il tire une pratique décomplexée de la mode et du design.',null,'red','dub'],
- ['Camden, Covent Garden','Fin des années 1980','Il ouvre une boutique, confectionne des vêtements et s’initie seul à la photographie, au Polaroid. En 1989, il photographie le groupe London Posse.','hajjaj','orange'],
-];
-$('#track').innerHTML=ROUTE.map(([t,y,p,img,c,mono])=>`<article class="panel" style="--c:var(--${c})"><div><p class="yr">${y}</p><h3>${t}</h3><p>${p}</p></div>${img?`<div class="pic"><img src="img/${img}.jpg" alt="${img==='larache'?'Vue de Larache vers 1960, avenue bordée de palmiers':'Hassan Hajjaj, appareil photo en main'}" loading="lazy"><span class="blk"></span></div>`:`<div class="mono">${mono}</div>`}</article>`).join('');
-
-const STEPS=[
- ['Keziah Jones, 2011/1432','Une œuvre emblématique de la série My Rock Stars. Faites défiler : le portrait se démonte couche par couche. Les deux dates suivent le calendrier grégorien et le calendrier hégirien.'],
- ['Le cadre','Des boîtes de conserve empilées et répétées. Elles rappellent le zellige marocain autant que les Campbell’s Soup d’Andy Warhol. Le cadre fait partie de l’œuvre.'],
- ['Le décor','Un textile coloré tendu derrière le modèle, comme chez les photographes maliens Malick Sidibé et Seydou Keïta qui l’ont inspiré. Souvent en lumière naturelle.'],
- ['Le stylisme','Hajjaj habille lui-même ses modèles : vêtements faits sur mesure, lunettes, chapeaux, chaussettes. Touchez les points jaunes.'],
- ['La séance','<q>« Je mets un morceau et je photographie en rythme. C’est presque comme si je dansais avec l’appareil photo et avec le modèle. »</q>'],
- ['Le récit','<q>« Quand je fais le portrait du chanteur Keziah Jones, c’est tout à la fois Paris et le Nigeria en une seule photo. »</q><p style="margin-top:12px">Hassan Hajjaj, entretien avec Taous Dahmani.</p>'],
-];
-$('#steps').innerHTML=`<div class="num">${STEPS.map(()=>'<i></i>').join('')}</div>`+STEPS.map(([h,p])=>`<div class="step"><h3>${h}</h3>${p.startsWith('<')?p:`<p>${p}</p>`}</div>`).join('');
-const HOTS=[[40,17,'Bonnet tricoté et lunettes miroir'],[52,30,'Chemise blanche, pochette rouge'],[44,56,'Pantalon imprimé feuillage bleu'],[50,82,'Baskets montantes léopard'],[78,45,'Fond : tissu rose tendu']];
-$('#stack').insertAdjacentHTML('beforeend',HOTS.map(([x,y,t])=>`<button class="hot" style="left:${x}%;top:${y}%" aria-label="${t}"><span>${t}</span></button>`).join(''));
-$$('.hot').forEach(h=>h.addEventListener('click',()=>h.classList.toggle('open')));
-
 const COLORS=['blue','green','mint','red','sky','orange','yellow'];
-$('#eq').innerHTML=Array.from({length:48},(_,i)=>`<i style="--c:var(--${COLORS[i%7]})"></i>`).join('');
-const PADS=[['beat','Basse électro','Kick et basse acide, la signature club d’Acid Arab.','blue',null],['qraqeb','Qraqeb','Crotales de métal, le rythme ternaire entêtant des choristes.','yellow',null],['tbel','Tbel','Tambour frappé aux baguettes, il guide les cortèges.','red','tbel'],['guembri','Guembri','Luth-tambour dont les mélodies personnifient les esprits.','green','guembri']];
-$('#deck').innerHTML=PADS.map(([k,t,d,c,img])=>`<button class="pad" data-k="${k}" style="--c:var(--${c})" aria-pressed="false"><b>${t}</b><small>${d}</small>${img?`<img src="img/${img}.jpg" alt="">`:'<span></span>'}<span class="st">▶ activer</span></button>`).join('');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
+const chaps=$$('.chap'), N=chaps.length, STEP=360/N;
 
-/* ---------- son : boucle gnawa × électro synthétisée (à remplacer par la vraie piste) ---------- */
-let ctx,master,an,timer,step=0,next=0;const on={beat:false,qraqeb:false,tbel:false,guembri:false};
-const BPM=118,SPB=60/BPM/3; // 12 croches ternaires par mesure
-function init(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.7;an=ctx.createAnalyser();an.fftSize=128;master.connect(an);an.connect(ctx.destination)}
-function env(node,t,a,d,peak){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d);node.connect(g);g.connect(master);return g}
-function kick(t){const o=ctx.createOscillator();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);env(o,t,.003,.35,1);o.start(t);o.stop(t+.4)}
-function acid(t,f){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.Q.value=14;fl.frequency.setValueAtTime(1800,t);fl.frequency.exponentialRampToValueAtTime(180,t+.16);o.connect(fl);env(fl,t,.005,.2,.22);o.start(t);o.stop(t+.25)}
-let nb;function noise(t,len,hp,v){if(!nb){nb=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.connect(f);env(f,t,.001,len,v);s.start(t);s.stop(t+len+.05)}
-function tom(t,f,v){const o=ctx.createOscillator();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.25);env(o,t,.002,.45,v);o.start(t);o.stop(t+.5)}
-function pluck(t,f){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=f;const o2=ctx.createOscillator();o2.type='square';o2.frequency.value=f*1.002;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(1400,t);fl.frequency.exponentialRampToValueAtTime(300,t+.3);o.connect(fl);o2.connect(fl);env(fl,t,.004,.5,.28);o.start(t);o2.start(t);o.stop(t+.55);o2.stop(t+.55)}
-const RIFF=[55,0,0,65.4,0,73.4,55,0,82.4,73.4,0,65.4]; const ACID=[55,55,110,55,82.4,55,110,98];
-function tick(){while(next<ctx.currentTime+.12){const s=step%12,t=next;
-  if(on.beat){if(s%3===0)kick(t);if(s%3===2)acid(t,ACID[(step/3|0)%8])}
-  if(on.qraqeb){noise(t,s%3===1?.04:.07,6000,s%3===0?.5:.3)}
-  if(on.tbel&&[0,5,8].includes(s))tom(t,s===0?120:160,.8)
-  if(on.guembri&&RIFF[s])pluck(t,RIFF[s]);
-  next+=SPB;step++}}
-const data=new Uint8Array(64),bars=$$('#eq i');
-function draw(){if(ctx&&Object.values(on).some(Boolean)){an.getByteFrequencyData(data);bars.forEach((b,i)=>b.style.height=8+data[(i*1.2|0)%64]/255*92+'%')}requestAnimationFrame(draw)}
-function setTrack(k,v){on[k]=v;const p=$(`.pad[data-k="${k}"]`);p.classList.toggle('on',v);p.setAttribute('aria-pressed',v);p.querySelector('.st').textContent=v?'■ en lecture':'▶ activer';
-  const any=Object.values(on).some(Boolean);$('.snd').textContent='Son : '+(any?'on':'off');$('.snd').classList.toggle('on',any);$('.snd').setAttribute('aria-pressed',any);
-  if(any&&!timer){init();ctx.resume();next=ctx.currentTime+.05;timer=setInterval(tick,25)}if(!any&&timer){clearInterval(timer);timer=null;bars.forEach(b=>b.style.height='8%')}}
-$$('.pad').forEach(p=>p.addEventListener('click',()=>{try{setTrack(p.dataset.k,!on[p.dataset.k])}catch(e){}}));
-$('.snd-start')?.addEventListener('click',()=>{try{setTrack('beat',true);setTrack('qraqeb',true)}catch(e){}document.getElementById('s1').nextElementSibling.scrollIntoView({behavior:'smooth'})});
-$('.snd').addEventListener('click',()=>{const any=Object.values(on).some(Boolean);try{if(any)Object.keys(on).forEach(k=>setTrack(k,false));else{setTrack('beat',true);setTrack('qraqeb',true)}}catch(e){}});
-requestAnimationFrame(draw);
+/* ---------- le disque : sillons et repères des chapitres ---------- */
+$('#grooves').innerHTML=Array.from({length:18},(_,i)=>`<circle r="${44+i*3}"/>`).join('');
+$('#marks').innerHTML=chaps.map((c,k)=>{
+  const a=-k*STEP; // repère k passe sous l'aiguille quand le disque a tourné de k*STEP
+  return `<g transform="rotate(${a})"><rect x="-7" y="-97" width="14" height="10" rx="2" fill="${css(c.dataset.c)}"/><text y="-80" text-anchor="middle" fill="#fff" font-family="Jost,sans-serif" font-size="7">0${k+1}</text></g>`;
+}).join('');
 
-/* ---------- scroll ---------- */
-const stepEls=$$('.step'),dots=$$('.steps .num i'),ana=$('#ana');
-function setStep(n){ana.dataset.step=n;stepEls.forEach((e,i)=>e.classList.toggle('on',i===n));dots.forEach((d,i)=>d.classList.toggle('on',i<=n))}
-setStep(0);
-if(!window.gsap||RM){document.body.classList.remove('intro');$$('.wordmark .l b+b').forEach(b=>{b.style.transform='none';b.previousElementSibling.style.opacity=0});$$('.hl .w').forEach(w=>w.classList.add('on'));$$('.bars i').forEach(b=>b.style.transform='none');$('#route').style.height='auto';$('#track').style.cssText='flex-direction:column;width:auto';stepEls.forEach(e=>e.classList.add('on'));$('.steps').style.minHeight='0';stepEls.forEach(e=>e.style.position='static');}
-else{
-gsap.registerPlugin(ScrollTrigger);
-// 1. intro « Enter » : les blocs balaient le titre et les dates, couvrent l'écran, se replient puis sortent à gauche
-const A_END=1;
-const tl1=gsap.timeline({paused:true,
-  onUpdate(){introDone=tl1.time()>=A_END;drawBlocks();drawSweep()}});
-// chaque bloc a son propre tween, mais tous partagent le même temps et la même courbe dans une phase :
-// comme deux voisins ont un bord commun au début et à la fin, ce bord reste commun pendant tout le mouvement
-const to=(o,r,dur,at,ease)=>tl1.to(o.cur,{x:r[0],y:r[1],w:r[2],h:r[3],duration:dur,ease},at);
-BL.forEach(o=>{
-  // un seul mouvement continu de droite à gauche, sans pause entre les frames ;
-  // la courbe d'accélération est appliquée une fois sur l'ensemble (voir introGo)
-  to(o,o.b,1,0,'none');      // 2:60 → 3:4 : les blocs arrivent de la droite et balaient le titre et les dates
-  to(o,o.c,.8,1,'none');     // 3:4 → 3:45 : ils continuent vers la gauche et se replient
-  to(o,o.d,.7,1.8,'none');   // 3:45 → 3:74 : ils sortent par la gauche
+/* ---------- objets (boîtes de conserve, cassettes, disques, étoiles) ---------- */
+const OBJ=[
+ c=>`<svg viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="15" rx="1.5" fill="${c}"/><rect x="4" y="7" width="12" height="6" fill="#fff"/><text x="10" y="11.8" font-size="4" text-anchor="middle" font-family="Jost" fill="${c}">HH</text><ellipse cx="10" cy="3.2" rx="6" ry="1.4" fill="#ccc" stroke="#999" stroke-width=".4"/></svg>`,
+ c=>`<svg viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="10" rx="1.5" fill="${c}"/><rect x="5" y="7" width="10" height="4" rx="2" fill="#fff"/><circle cx="7.5" cy="9" r="1.2" fill="${c}"/><circle cx="12.5" cy="9" r="1.2" fill="${c}"/></svg>`,
+ c=>`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#111"/><circle cx="10" cy="10" r="3.4" fill="${c}"/><circle cx="10" cy="10" r=".8" fill="#fff"/></svg>`,
+ c=>`<svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.6.6-4.2 3.8 1.2 5.5L10 14l-5 2.9 1.2-5.5L2 7.6l5.6-.6z" fill="${c}"/></svg>`,
+ c=>`<svg viewBox="0 0 20 20"><path d="M3 12c0-4 4-7 9-7 3 0 5 2 5 4s-3 6-8 6H5c-1.2 0-2-1.3-2-3z" fill="${c}"/><path d="M6 12h8" stroke="#fff" stroke-width="1.2"/></svg>`,
+];
+const pickObj=i=>OBJ[i%OBJ.length](css(COLORS[(i*3)%COLORS.length]));
+
+/* ---------- bordures : cases autour de chaque cadre ---------- */
+let slots=[], objCount=0;
+function buildSlots(){
+  slots=[];
+  $$('.frame').forEach(fr=>{
+    const box=fr.querySelector('.slots'), w=fr.clientWidth, h=fr.clientHeight;
+    const cell=parseFloat(getComputedStyle(fr).paddingTop);
+    const nx=Math.max(2,Math.floor(w/cell)), ny=Math.max(2,Math.floor(h/cell));
+    const gx=w/nx, gy=h/ny, pos=[];
+    for(let i=0;i<nx;i++){pos.push([i*gx+(gx-cell)/2,0]);pos.push([i*gx+(gx-cell)/2,h-cell])}
+    for(let j=1;j<ny-1;j++){pos.push([0,j*gy+(gy-cell)/2]);pos.push([w-cell,j*gy+(gy-cell)/2])}
+    const old=[...box.children].map(s=>s.innerHTML);
+    box.innerHTML=pos.map(([x,y])=>`<div class="slot" style="left:${x}px;top:${y}px"></div>`).join('');
+    [...box.children].forEach((s,i)=>{ if(old[i]){s.innerHTML=old[i];s.classList.add('full')} slots.push(s) });
+  });
+  // ordre de remplissage mélangé mais stable
+  slots.sort((a,b)=>hash(a.style.left+a.style.top)-hash(b.style.left+b.style.top));
+}
+const hash=s=>{let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+
+const discEl=$('#disc');
+function spawn(){
+  const empty=slots.filter(s=>!s.classList.contains('full'));
+  const target=empty.length?empty[0]:slots[objCount%slots.length];
+  const html=pickObj(objCount++);
+  if(RM){target.innerHTML=html;target.classList.add('full');return}
+  const d=discEl.getBoundingClientRect(), t=target.getBoundingClientRect();
+  const f=document.createElement('div');f.className='fly';f.innerHTML=html;document.body.appendChild(f);
+  const sx=d.left+d.width/2-t.width/2, sy=d.top+d.height/2-t.height/2;
+  gsap.fromTo(f,{x:sx,y:sy,scale:.2,rotation:gsap.utils.random(-180,180)},{x:t.left,y:t.top,scale:1,rotation:0,duration:.75,ease:'back.out(1.4)',
+    onComplete:()=>{target.innerHTML=html;target.classList.add('full');f.remove();gsap.fromTo(target,{scale:1.35},{scale:1,duration:.3})}});
+}
+
+/* ---------- chapitres ---------- */
+let cur=0;
+$('#dots').innerHTML=chaps.map((c,k)=>`<button data-go="${k}">${String(k+1).padStart(2,'0')} ${c.dataset.name}</button>`).join('');
+function show(k,instant){
+  k=((k%N)+N)%N; if(k===cur&&!instant)return;
+  const prev=chaps[cur]; cur=k; const next=chaps[k];
+  document.documentElement.style.setProperty('--c',css(next.dataset.c));
+  $('#side').textContent=`FACE ${k<3?'A':'B'} · 0${k+1}`;
+  discEl.setAttribute('aria-valuenow',k+1);discEl.setAttribute('aria-valuetext',next.dataset.name);
+  $$('#dots button').forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(instant||RM){prev.classList.remove('on');next.classList.add('on');next.scrollTop=0;return}
+  gsap.timeline()
+    .set('#wipe',{transformOrigin:'left'})
+    .to('#wipe',{scaleX:1,duration:.32,ease:'power3.in'})
+    .add(()=>{prev.classList.remove('on');next.classList.add('on');next.scrollTop=0})
+    .set('#wipe',{transformOrigin:'right'})
+    .to('#wipe',{scaleX:0,duration:.38,ease:'power3.out'})
+    .from(next.children,{y:24,opacity:0,stagger:.06,duration:.4,ease:'power2.out'},'-=.2');
+}
+
+/* ---------- la molette ---------- */
+let angle=0, vel=0, spun=0, inertia=null;
+const setAngle=a=>{
+  const d=a-angle; angle=a; discEl.style.transform=`rotate(${angle}deg)`;
+  spun+=Math.abs(d); while(spun>=40){spun-=40;spawn()}
+  show(Math.round(angle/STEP));
+};
+let tw=null, aim=0;
+const tweenTo=(t,dur,ease)=>{if(tw)tw.kill();aim=t;const o={a:angle};tw=gsap.to(o,{a:t,duration:RM?0:dur,ease,onUpdate:()=>setAngle(o.a),onComplete:()=>tw=null})};
+function snap(){tweenTo(Math.round(angle/STEP)*STEP,.45,'back.out(2)')}
+function turnBy(steps){const base=tw?aim:Math.round(angle/STEP)*STEP;tweenTo(base+steps*STEP,.7,'power2.inOut');hideHint()}
+function goTo(k){const base=tw?aim:angle;let d=k-((Math.round(base/STEP)%N)+N)%N; if(d>N/2)d-=N; if(d<-N/2)d+=N; turnBy(d)}
+const hideHint=()=>$('#hint').classList.add('gone');
+
+let dragging=false,last=0,lastT=0;
+const ang=e=>{const r=discEl.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+discEl.addEventListener('pointerdown',e=>{
+  dragging=true;discEl.setPointerCapture(e.pointerId);last=ang(e);lastT=performance.now();vel=0;
+  if(inertia)cancelAnimationFrame(inertia);if(tw){tw.kill();tw=null}hideHint();
 });
-tl1.set(byName.R2.el,{autoAlpha:0},1).set(byName.R3.el,{autoAlpha:0},1.8);
-// un seul geste de scroll lance toute l'animation ; le scroll est bloqué le temps qu'elle se joue.
-// Revenir en haut et remonter encore la rejoue à l'envers.
-let introState='idle',touchY=0;
-const lock=()=>{document.documentElement.style.overflow='hidden'},unlock=()=>{document.documentElement.style.overflow=''};
-function introGesture(e,dir){
-  if(introState==='playing'){e.preventDefault();return}
-  if(scrollY>2||!dir)return;
-  if(dir>0&&introState==='idle'){e.preventDefault();introGo(1)}
-  else if(dir<0&&introState==='done'){e.preventDefault();introGo(0)}
+discEl.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const a=ang(e);let d=a-last;if(d>180)d-=360;if(d<-180)d+=360;
+  const now=performance.now();vel=d/Math.max(1,now-lastT)*16;last=a;lastT=now;
+  setAngle(angle+d);
+});
+const release=()=>{
+  if(!dragging)return;dragging=false;
+  if(RM||Math.abs(vel)<1.5){snap();return}
+  const tick=()=>{vel*=.94;setAngle(angle+vel);if(Math.abs(vel)>.6)inertia=requestAnimationFrame(tick);else{inertia=null;snap()}};
+  inertia=requestAnimationFrame(tick);
+};
+discEl.addEventListener('pointerup',release);discEl.addEventListener('pointercancel',release);
+
+// secours : molette de la souris sur le cadre du disque, clavier, boutons
+let wheelAcc=0,wheelTimer;
+$('.f1').addEventListener('wheel',e=>{e.preventDefault();hideHint();wheelAcc+=e.deltaY;clearTimeout(wheelTimer);
+  if(Math.abs(wheelAcc)>=60){turnBy(Math.sign(wheelAcc));wheelAcc=0}wheelTimer=setTimeout(()=>wheelAcc=0,200)},{passive:false});
+discEl.addEventListener('keydown',e=>{
+  const m={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+  if(m){e.preventDefault();turnBy(m)} else if(e.key==='Home'){e.preventDefault();goTo(0)} else if(e.key==='End'){e.preventDefault();goTo(N-1)}
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();goTo(+b.dataset.go)}});
+
+/* ---------- chapitre 3 : anatomie ---------- */
+const LAYERS=[
+ ['Le cadre','Des boîtes de conserve empilées et répétées, entre zellige marocain et Campbell’s Soup d’Andy Warhol. Le cadre fait partie de l’œuvre.',[50,4]],
+ ['Le décor','Un textile coloré tendu derrière le modèle, comme chez Malick Sidibé et Seydou Keïta. Souvent en lumière naturelle.',[80,45]],
+ ['Le stylisme','Hajjaj habille lui-même ses modèles : bonnet, lunettes miroir, chemise blanche, pantalon imprimé, baskets léopard.',[44,56]],
+ ['Le récit','<q>« Quand je fais le portrait de Keziah Jones, c’est tout à la fois Paris et le Nigeria en une seule photo. »</q>',[40,17]],
+];
+$('#layers').innerHTML=LAYERS.map(([h,p],i)=>`<li data-i="${i}"><b>${i+1}. ${h}</b>${p}</li>`).join('');
+$('#pic').insertAdjacentHTML('beforeend',LAYERS.map(([h,,[x,y]],i)=>`<button class="hot" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="${h}">${i+1}</button>`).join(''));
+const pickLayer=i=>$$('#layers li,#pic .hot').forEach(el=>el.classList.toggle('on',+el.dataset.i===i));
+$$('#layers li,#pic .hot').forEach(el=>el.addEventListener('click',()=>pickLayer(+el.dataset.i)));
+pickLayer(0);
+
+/* ---------- départ ---------- */
+buildSlots();
+// le cadre démarre à moitié garni, comme une œuvre en cours
+const start=Math.round(slots.length*.4);for(let i=0;i<start;i++){const s=slots[i];s.innerHTML=pickObj(objCount++);s.classList.add('full')}
+show(0,true);
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(buildSlots,120)}).observe($('.f2'));addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(buildSlots,120)});
 }
-function introGo(to){
-  introState='playing';lock();
-  gsap.to(tl1,{progress:to,duration:2.2,ease:'power2.inOut',onComplete:()=>{introState=to?'done':'idle';unlock()}});
-}
-addEventListener('wheel',e=>introGesture(e,Math.sign(e.deltaY)),{passive:false});
-addEventListener('touchstart',e=>{touchY=e.touches[0].clientY},{passive:true});
-addEventListener('touchmove',e=>introGesture(e,Math.sign(touchY-e.touches[0].clientY)),{passive:false});
-addEventListener('keydown',e=>{const d={ArrowDown:1,PageDown:1,' ':1,ArrowUp:-1,PageUp:-1}[e.key];if(d)introGesture(e,d)});
-if(scrollY>2){tl1.progress(1);introState='done'}
-const hdr=()=>document.body.classList.toggle('intro',scrollY<innerHeight*.6);hdr();addEventListener('scroll',hdr,{passive:true});
-gsap.to('#strip',{x:()=>-(document.getElementById('strip').scrollWidth-innerWidth+40),ease:'none',scrollTrigger:{trigger:'.pan',start:'top 70%',end:'bottom top',scrub:true,invalidateOnRefresh:true}});
-// 2. Warhol devient Wahloo
-const tl2=gsap.timeline({scrollTrigger:{trigger:'#mani',start:'top top',end:'+=110%',pin:true,scrub:.5}});
-$$('.wordmark .l').forEach((l,i)=>{const bs=l.querySelectorAll('b');if(bs.length===2){tl2.to(bs[0],{rotateX:90,duration:.3},i*.05).to(bs[1],{rotateX:0,duration:.3},i*.05+.15)}});
-tl2.from('.gloss p',{y:40,opacity:0,stagger:.2,duration:.4});
-const ws=$$('.hl .w');
-ScrollTrigger.create({trigger:'#hl',start:'top 80%',end:'bottom 45%',scrub:true,onUpdate:s=>{const n=Math.round(s.progress*ws.length);ws.forEach((w,i)=>w.classList.toggle('on',i<n))}});
-// vol Maroc → nuages → Londres
-ScrollTrigger.create({trigger:'#vol',start:'top top',end:'+=320%',pin:true,scrub:true,onUpdate:s=>window.dispatchEvent(new CustomEvent('vol-progress',{detail:s.progress}))});
-const track=$('#track');
-gsap.timeline({scrollTrigger:{trigger:'#route',start:'top top',end:()=>'+='+(track.scrollWidth-innerWidth+innerHeight*.3),pin:true,scrub:.6,invalidateOnRefresh:true}})
- .to(track,{x:()=>-(track.scrollWidth-innerWidth),ease:'none'},0).to('#lineFill',{scaleX:1,ease:'none'},0);
-// 3. le portrait se démonte en 6 temps
-ScrollTrigger.create({trigger:'#ana',start:'top top',end:'+='+STEPS.length*70+'%',pin:true,onUpdate:s=>{const n=Math.min(STEPS.length-1,Math.floor(s.progress*STEPS.length));if(+ana.dataset.step!==n)setStep(n)}});
-// 4. l'égaliseur respire au scroll tant que le son est coupé
-ScrollTrigger.create({trigger:'#s4',start:'top bottom',end:'bottom top',onUpdate:s=>{if(Object.values(on).some(Boolean))return;bars.forEach((b,i)=>b.style.height=8+Math.abs(Math.sin(i*.45+s.progress*14))*55*(.4+.6*Math.sin(i*.13)**2)+'%')}});
-gsap.from('.pad',{y:40,opacity:0,stagger:.1,scrollTrigger:{trigger:'#deck',start:'top 85%'}});
-// 5. les bandes de couleur se posent
-gsap.to('.bars i',{scaleX:1,stagger:.08,duration:.6,ease:'power3.out',scrollTrigger:{trigger:'#bars',start:'top 85%'}});
-gsap.from('.buy',{y:60,opacity:0,scrollTrigger:{trigger:'.buy',start:'top 90%'}});
-// barre de progression par scène
-}
-}
-</script>
-<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/","@sparkjsdev/spark":"./js/three/spark.module.min.js"}}</script>
-<script type="module">
-/* Scène 2 : vol au-dessus des deux villes. Vue de haut sur le Maroc (Tanger, à 80 km de Larache),
-   montée dans les nuages, puis descente sur Londres (Morden). Piloté par le scroll. */
-import * as THREE from 'three';
-import {SparkRenderer,SplatMesh} from '@sparkjsdev/spark';
-const sec=document.getElementById('vol'),cv=document.getElementById('volCv'),cl=document.getElementById('clouds');
-const capA=document.getElementById('capA'),capB=document.getElementById('capB'),src=document.getElementById('volSrc'),flat=document.getElementById('volFlat');
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SRC_A='Vue : Tanja Marina Bay, Tanger. Splat © abelardviguier, CC BY 4.0 (SuperSplat)',SRC_B='Vue : Morden, Londres. Gaussian splat, capture Polycam';
-let P=0;window.addEventListener('vol-progress',e=>P=e.detail);
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
-/* nuages : sprites doux générés, qui grossissent comme si on les traversait */
-const cx=cl.getContext('2d'),puffs=Array.from({length:70},()=>({x:Math.random()*1.6-.3,y:Math.random()*1.4-.2,z:Math.random(),r:.12+Math.random()*.28}));
-const sprite=document.createElement('canvas');sprite.width=sprite.height=256;{const g=sprite.getContext('2d'),rg=g.createRadialGradient(128,128,0,128,128,128);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.55,'rgba(255,255,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,256,256)}
-function clouds(k){const W=cl.width,H=cl.height;cx.clearRect(0,0,W,H);if(k<=0)return;
- cx.fillStyle=`rgba(250,251,253,${clamp((k-.55)*2.4)})`;cx.fillRect(0,0,W,H);
- for(const p of puffs){const d=((p.z+k*1.6)%1),s=(p.r*(.4+d*2.2))*Math.max(W,H),a=Math.sin(d*Math.PI)*clamp(k*1.8);
-  cx.globalAlpha=a;cx.drawImage(sprite,(p.x-.5)*W*(1+d)+W/2-s/2,(p.y-.5)*H*(1+d)+H/2-s/2,s,s)}cx.globalAlpha=1}
-let ok=true,r,scene,cam,A,B,hasA=false;
-try{
- r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
- scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,1,.01,80);scene.add(new SparkRenderer({renderer:r}));
- B=new SplatMesh({url:'assets/morden.sog'});B.quaternion.set(1,0,0,0);scene.add(B);
- fetch('assets/tanger.sog',{method:'HEAD'}).then(res=>{if(!res.ok)return;
-  A=new SplatMesh({url:'assets/tanger.sog'});A.quaternion.set(1,0,0,0);scene.add(A);hasA=true});
-}catch(e){ok=false}
-function size(){const w=sec.clientWidth,h=sec.clientHeight;cl.width=Math.round(w*.5);cl.height=Math.round(h*.5);if(ok){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}}
-const ro=new ResizeObserver(size);ro.observe(sec);size();
-function frame(){requestAnimationFrame(frame);const b=sec.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;
- const p=RM?(P<.5?.15:.85):P,t=performance.now()*.00003;
- // 0 → .4 : le Maroc vu de haut ; .4 → .6 : les nuages ; .6 → 1 : Londres
- const inA=p<.5,k=p<.5?clamp((p-.32)/.18):clamp((.68-p)/.18);
- capA.classList.toggle('on',p>.04&&p<.34);capB.classList.toggle('on',p>.7);src.textContent=inA?(hasA?SRC_A:'Image provisoire : Larache vers 1960'):SRC_B;
- flat.style.opacity=inA&&!hasA?1:0;
- if(ok){if(A)A.visible=inA;B.visible=!inA;
-  // top-shots uniquement : caméra à la verticale, zoom lent vers les toits, légère rotation de l'image
-  let tx,tz,h;
-  if(inA){const e=ease(clamp(p/.4));tx=.25;tz=-.05;h=1.75-e*.4+k*2.2}
-  else{const e=ease(clamp((p-.6)/.4));tx=.15;tz=-.1;h=1.05-e*.4+k*2.2}
-  const rot=(RM?0:p*.9)+t*2;cam.up.set(Math.sin(rot),0,-Math.cos(rot));
-  cam.position.set(tx,h,tz);cam.lookAt(tx,0,tz);
-  r.render(scene,cam)}
- clouds(k)}
-frame();
 </script>
 </body>
 </html>

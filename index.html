@@ -437,13 +437,13 @@ requestAnimationFrame(draw);
 const stepEls=$$('.step'),dots=$$('.steps .num i'),ana=$('#ana');
 function setStep(n){ana.dataset.step=n;stepEls.forEach((e,i)=>e.classList.toggle('on',i===n));dots.forEach((d,i)=>d.classList.toggle('on',i<=n))}
 setStep(0);
-if(!window.gsap||RM){$$('.wordmark .l b+b').forEach(b=>{b.style.transform='none';b.previousElementSibling.style.opacity=0});$$('.hl .w').forEach(w=>w.classList.add('on'));$$('.bars i').forEach(b=>b.style.transform='none');$('#route').style.height='auto';$('#track').style.cssText='flex-direction:column;width:auto';stepEls.forEach(e=>e.classList.add('on'));$('.steps').style.minHeight='0';stepEls.forEach(e=>e.style.position='static');}
+if(!window.gsap||RM){document.body.classList.remove('intro');$$('.wordmark .l b+b').forEach(b=>{b.style.transform='none';b.previousElementSibling.style.opacity=0});$$('.hl .w').forEach(w=>w.classList.add('on'));$$('.bars i').forEach(b=>b.style.transform='none');$('#route').style.height='auto';$('#track').style.cssText='flex-direction:column;width:auto';stepEls.forEach(e=>e.classList.add('on'));$('.steps').style.minHeight='0';stepEls.forEach(e=>e.style.position='static');}
 else{
 gsap.registerPlugin(ScrollTrigger);
 // 1. intro « Enter » : les blocs balaient le titre et les dates, couvrent l'écran, se replient puis sortent à gauche
 const A_END=1;
-const tl1=gsap.timeline({scrollTrigger:{trigger:'#s1',start:'top top',end:'+=300%',pin:true,scrub:.6},
-  onUpdate(){introDone=tl1.time()>=A_END;document.body.classList.toggle('intro',tl1.progress()<.98);drawBlocks();drawSweep()}});
+const tl1=gsap.timeline({paused:true,onComplete:()=>{introState='done';unlock()},onReverseComplete:()=>{introState='idle';unlock()},
+  onUpdate(){introDone=tl1.time()>=A_END;drawBlocks();drawSweep()}});
 // chaque bloc a son propre tween, mais tous partagent le même temps et la même courbe dans une phase :
 // comme deux voisins ont un bord commun au début et à la fin, ce bord reste commun pendant tout le mouvement
 const to=(o,r,dur,at,ease)=>tl1.to(o.cur,{x:r[0],y:r[1],w:r[2],h:r[3],duration:dur,ease},at);
@@ -454,6 +454,23 @@ BL.forEach(o=>{
 });
 tl1.set(byName.R2.el,{autoAlpha:0},1).set(byName.R3.el,{autoAlpha:0},2.1)
    .to({},{duration:.2},3);
+// un seul geste de scroll lance toute l'animation ; le scroll est bloqué le temps qu'elle se joue.
+// Revenir en haut et remonter encore la rejoue à l'envers.
+tl1.timeScale(1.35);
+let introState='idle',touchY=0;
+const lock=()=>{document.documentElement.style.overflow='hidden'},unlock=()=>{document.documentElement.style.overflow=''};
+function introGesture(e,dir){
+  if(introState==='playing'){e.preventDefault();return}
+  if(scrollY>2||!dir)return;
+  if(dir>0&&introState==='idle'){e.preventDefault();introState='playing';lock();tl1.play()}
+  else if(dir<0&&introState==='done'){e.preventDefault();introState='playing';lock();tl1.reverse()}
+}
+addEventListener('wheel',e=>introGesture(e,Math.sign(e.deltaY)),{passive:false});
+addEventListener('touchstart',e=>{touchY=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>introGesture(e,Math.sign(touchY-e.touches[0].clientY)),{passive:false});
+addEventListener('keydown',e=>{const d={ArrowDown:1,PageDown:1,' ':1,ArrowUp:-1,PageUp:-1}[e.key];if(d)introGesture(e,d)});
+if(scrollY>2){tl1.progress(1);introState='done'}
+const hdr=()=>document.body.classList.toggle('intro',scrollY<innerHeight*.6);hdr();addEventListener('scroll',hdr,{passive:true});
 gsap.to('#strip',{x:()=>-(document.getElementById('strip').scrollWidth-innerWidth+40),ease:'none',scrollTrigger:{trigger:'.pan',start:'top 70%',end:'bottom top',scrub:true,invalidateOnRefresh:true}});
 // 2. Warhol devient Wahloo
 const tl2=gsap.timeline({scrollTrigger:{trigger:'#mani',start:'top top',end:'+=110%',pin:true,scrub:.5}});

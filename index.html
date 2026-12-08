@@ -7,385 +7,236 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Marcellus&display=swap" rel="stylesheet">
 <style>
-/* V2 « deux cadres »
-   IDEA   : comme dans les photos de Hajjaj, la page est faite de deux cadres. Dans le premier, un vinyle
-            sert de molette. Immobile au repos ; quand on le fait tourner, des objets (boîtes, cassettes,
-            disques) sortent et remplissent les bordures, et le second cadre change de chapitre.
-   COLOUR : blanc, bleu #0342ce, vert #32d32c, menthe #2de395, rouge #ec2013, ciel #17bcf0, orange #f86903, jaune #fdd60e.
-   TYPE   : Sirca Display (repli Marcellus) titres, LT Brewery (repli Jost) texte. */
-:root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--blue:#0342ce;--green:#32d32c;--mint:#2de395;--red:#ec2013;--sky:#17bcf0;--orange:#f86903;--yellow:#fdd60e;
---disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif;
---c:var(--blue);--cell:clamp(26px,3.4vmin,44px)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--txt)}
-img{display:block;max-width:100%}
-h1,h2,h3{font-family:var(--disp);font-weight:400;margin:0;line-height:1.02;text-wrap:balance}
+/* V2 brute : un cadre blanc en 3D, un objet en 3D devant, à gauche. Rien d'autre.
+   L'objet est la molette : immobile au repos, on le fait tourner pour changer de chapitre.
+   Le texte s'inscrit dans le cadre. Bonbonne procédurale en attendant les modèles de Nathan
+   (déposer assets/objet.glb : il remplace automatiquement la bonbonne). */
+:root{--ink:#111;--disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#ecebe7;color:var(--ink);font:15px/1.45 var(--txt)}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+h1,h2{font-family:var(--disp);font-weight:400;margin:0;line-height:1}
 p{margin:0}
-a{color:inherit}
-button{font:inherit;cursor:pointer;color:inherit}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-
-/* en-tête */
-.top{display:flex;align-items:center;gap:14px;padding:12px max(3vw,14px);font-size:clamp(13px,1.3vw,16px);text-transform:uppercase;letter-spacing:.03em}
-.top .logo{width:20px}
-.top .cta{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;padding:9px 16px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;text-transform:none;letter-spacing:0}
-
-/* scène : deux cadres */
-.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,2.4vw,36px);padding:0 max(3vw,14px);height:calc(100svh - 64px - 52px);min-height:520px}
-.frame{position:relative;padding:var(--cell);background:#fff;box-shadow:0 18px 40px -24px rgba(0,0,0,.35)}
-.frame::before{content:"";position:absolute;inset:0;border:2px solid var(--ink);pointer-events:none}
-.slots{position:absolute;inset:0;pointer-events:none}
-.slot{position:absolute;width:var(--cell);height:var(--cell);display:grid;place-items:center}
-.slot::after{content:"";position:absolute;inset:22%;border:1.5px dashed #c9c9c9;border-radius:3px}
-.slot.full::after{display:none}
-.slot svg{width:86%;height:86%;position:relative;z-index:1}
-.inner{position:relative;height:100%;overflow:hidden;border:2px solid var(--ink)}
-
-/* cadre 1 : le disque */
-.deck{background:
-  radial-gradient(circle at 25% 25%,var(--yellow) 0 9%,transparent 9.5%) 0 0/64px 64px,
-  radial-gradient(circle at 75% 75%,var(--red) 0 9%,transparent 9.5%) 0 0/64px 64px,
-  repeating-linear-gradient(45deg,var(--sky) 0 14px,var(--blue) 14px 28px);
-  display:grid;place-items:center}
-.deck::after{content:"";position:absolute;inset:0;background:var(--c);mix-blend-mode:multiply;opacity:.35;transition:background .5s}
-.disc-wrap{position:relative;z-index:2;width:min(82%,74vh);aspect-ratio:1}
-.disc{position:absolute;inset:0;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.disc:active{cursor:grabbing}
-.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
-.needle{position:absolute;left:50%;top:-4%;width:0;height:0;transform:translateX(-50%);border:14px solid transparent;border-top:22px solid #fff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));z-index:3;pointer-events:none}
-.hint{position:absolute;z-index:3;left:50%;bottom:4%;transform:translateX(-50%);background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.sheet{position:fixed;pointer-events:none;display:grid;align-content:center;container-type:size}
+.chap{grid-area:1/1;padding:9cqw;opacity:0;transition:opacity .5s;display:grid;gap:3cqh;align-content:center}
+.chap.on{opacity:1}
+.chap.on a{pointer-events:auto}
+.n{font-size:max(11px,2.6cqw);letter-spacing:.14em}
+.chap h2{font-size:9cqw}
+.chap h1{font-size:12cqw;line-height:.95}
+.chap p{font-size:max(12px,3.4cqw);max-width:34em}
+.chap img{width:56cqw;max-height:50cqh;object-fit:contain;object-position:left}
+.chap ul{list-style:none;margin:0;padding:0;font-size:max(12px,3.2cqw)}
+.chap li{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:.5cqh 0}
+.chap a{color:inherit}
+.ui{position:fixed;left:24px;right:24px;bottom:18px;display:flex;justify-content:space-between;align-items:end;gap:20px;font-size:12px;pointer-events:none;color:#555}
+.ui .idx{font-size:13px;letter-spacing:.14em;color:var(--ink)}
+.ui .legal{max-width:52ch;text-align:right}
+.hint{position:fixed;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transform:translate(-50%,0);pointer-events:none;transition:opacity .6s;white-space:nowrap;margin:0}
 .hint.gone{opacity:0}
-
-/* cadre 2 : les infos */
-.page{background:#fff}
-.chap{position:absolute;inset:0;padding:clamp(16px,2.4vw,34px);overflow:auto;visibility:hidden;display:flex;flex-direction:column;gap:14px}
-.chap.on{visibility:visible}
-.wipe{position:absolute;inset:0;background:var(--c);z-index:5;transform:scaleX(0);transform-origin:left;pointer-events:none}
-.kicker{display:flex;gap:10px;align-items:center;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
-.kicker b{background:var(--c);color:#fff;padding:2px 8px;font-weight:500}
-.chap h2{font-size:clamp(30px,4.2vw,64px)}
-.chap h3{font-size:clamp(20px,1.9vw,28px)}
-.lead{font-size:clamp(16px,1.35vw,20px);max-width:46ch}
-.ch0 h1{font-size:clamp(40px,6.6vw,104px);line-height:.92}
-.ch0 .dates{display:flex;flex-wrap:wrap;gap:8px}
-.ch0 .dates span{background:var(--c);color:#fff;padding:4px 10px;font-size:clamp(15px,1.3vw,19px)}
-.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:auto}
-.strip img{aspect-ratio:3/4;object-fit:cover;width:100%}
-.two{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(14px,2vw,28px);align-items:start}
-.two img{width:100%;object-fit:cover}
-.word{font-family:var(--disp);font-size:clamp(28px,3.4vw,52px);line-height:1}
-.word s{color:#999;text-decoration-thickness:3px}
-.word ins{text-decoration:none;color:var(--c)}
-.mini{display:grid;gap:10px;font-size:15px}
-.mini p b{display:block;font-family:var(--disp);font-weight:400;font-size:19px}
-.ana{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:clamp(14px,2vw,28px);align-items:start}
-.pic{position:relative}
-.hot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:var(--yellow);font-size:13px;font-weight:500;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.hot.on{background:var(--ink);color:#fff}
-.layers{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.layers li{border-left:5px solid var(--c);padding:6px 10px;font-size:15px;cursor:pointer;transition:background .2s}
-.layers li b{font-family:var(--disp);font-weight:400;font-size:18px;display:block}
-.layers li.on{background:#f2f2f2}
-q{quotes:none;font-style:italic}
-.gnawa{display:flex;flex-wrap:wrap;gap:6px}
-.gnawa span{border-left:14px solid var(--g);padding:2px 8px;font-size:13px;background:#f4f4f4}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;font-size:15px}
-.grid ul{margin:4px 0 0;padding:0;list-style:none}
-.grid li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e3e3e3;padding:3px 0}
-.buy{display:inline-flex;align-self:flex-start;background:var(--red);color:#fff;text-decoration:none;padding:12px 20px;font-size:18px;margin-top:auto}
-
-/* navigation de secours */
-.dots{display:flex;justify-content:center;gap:6px;padding:10px 14px;flex-wrap:wrap}
-.dots button{border:1.5px solid var(--ink);background:none;border-radius:999px;padding:5px 12px;font-size:13px;min-height:34px}
-.dots button[aria-current="true"]{background:var(--c);border-color:var(--c);color:#fff}
-
-/* objet qui jaillit */
-.fly{position:fixed;z-index:40;width:var(--cell);height:var(--cell);pointer-events:none}
-.fly svg{width:100%;height:100%}
-
-footer{padding:22px max(3vw,14px) 40px;font-size:12px;color:#555;border-top:1px solid #ddd;margin-top:18px;display:grid;gap:6px}
-
-@media (max-width:820px){
-  .stage{grid-template-columns:1fr;height:auto;min-height:0}
-  .frame.f1{height:min(92vw,62svh)}
-  .frame.f2{height:auto;min-height:70svh}
-  .page .chap{position:relative;inset:auto;display:none}
-  .page .chap.on{display:flex}
-  .two,.ana,.grid{grid-template-columns:1fr}
-  .strip{grid-template-columns:repeat(3,1fr)}
-}
-@media (prefers-reduced-motion:reduce){.deck::after{transition:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:12px;letter-spacing:.14em;background:#ecebe7;transition:opacity .6s;z-index:9}
+#load.gone{opacity:0;pointer-events:none}
+@media (max-aspect-ratio:1/1){.ui{flex-direction:column;align-items:start;gap:6px}.ui .legal{text-align:left;font-size:10px}}
 </style>
 </head>
 <body>
-<header class="top">
-  <img class="logo" src="img/logo-philharmonie.png" alt="">
-  <span>Philharmonie de Paris</span>
-  <a class="cta" href="#" data-go="4">Infos et billets</a>
-</header>
+<div id="load">CHARGEMENT</div>
 
-<main class="stage">
-  <!-- CADRE 1 : la molette -->
-  <div class="frame f1">
-    <div class="slots" aria-hidden="true"></div>
-    <div class="inner deck">
-      <div class="disc-wrap">
-        <div class="needle"></div>
-        <div class="disc" id="disc" role="slider" tabindex="0" aria-label="Molette : faites tourner le disque pour changer de chapitre" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" aria-valuetext="Accroche">
-          <svg viewBox="-100 -100 200 200" aria-hidden="true">
-            <defs>
-              <radialGradient id="shine" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
-            </defs>
-            <circle r="99" fill="#111"/>
-            <g id="grooves" fill="none" stroke="#2a2a2a" stroke-width=".6"></g>
-            <g id="marks"></g>
-            <circle r="38" id="label" fill="var(--c)" style="transition:fill .5s"/>
-            <circle r="38" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 3"/>
-            <text y="-14" text-anchor="middle" fill="#fff" font-family="Marcellus,serif" font-size="11" letter-spacing=".5">HASSAN HAJJAJ</text>
-            <text y="2" text-anchor="middle" fill="#fff" font-family="Marcellus,serif" font-size="13">MY ROCK STARS</text>
-            <text y="18" text-anchor="middle" fill="#fff" font-family="Jost,sans-serif" font-size="7" id="side">FACE A · 01</text>
-            <circle r="3" fill="#fff"/>
-            <circle r="99" fill="url(#shine)"/>
-          </svg>
-        </div>
-      </div>
-      <p class="hint" id="hint">↻ Faites tourner le disque</p>
-    </div>
-  </div>
+<div class="sheet" id="sheet" aria-live="polite">
+  <section class="chap on" data-name="Accroche">
+    <p class="n">01 / 05</p>
+    <h1>Hassan Hajjaj<br>My Rock Stars</h1>
+    <p>Musée de la musique, Philharmonie de Paris.<br>22 septembre 2026 – 25 avril 2027.</p>
+  </section>
+  <section class="chap" data-name="Manifeste">
+    <p class="n">02 / 05</p>
+    <h2>Andy Wahloo</h2>
+    <p>Surnommé ainsi par son ami Rachid Taha. <em>Andi walou</em> : « je n'ai rien du tout ». Le pop art, version récupération : objets de consommation, logos détournés, de Larache à Londres.</p>
+  </section>
+  <section class="chap" data-name="Anatomie d'un portrait">
+    <p class="n">03 / 05</p>
+    <h2>Keziah Jones, 2011/1432</h2>
+    <img src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, sur fond rose, dans un cadre de boîtes bleues">
+    <p>Un cadre de boîtes de conserve, un textile tendu, des vêtements dessinés par Hajjaj. « Paris et le Nigeria en une seule photo. »</p>
+  </section>
+  <section class="chap" data-name="Acid Arab">
+    <p class="n">04 / 05</p>
+    <h2>Acid Arab</h2>
+    <p>Le collectif signe la création sonore de l'exposition : sons traditionnels des cultures arabes, basses électroniques, pulsations gnawa.</p>
+  </section>
+  <section class="chap" data-name="Infos pratiques">
+    <p class="n">05 / 05</p>
+    <h2>Infos pratiques</h2>
+    <ul>
+      <li>Mardi – vendredi <span>12 h – 18 h</span></li>
+      <li>Samedi – dimanche <span>10 h – 18 h</span></li>
+      <li>Plein tarif <span>12 €</span></li>
+      <li>Moins de 26 ans <span>6 €</span></li>
+    </ul>
+    <p>221 avenue Jean-Jaurès, Paris 19e. <a href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver →</a></p>
+  </section>
+</div>
 
-  <!-- CADRE 2 : les infos -->
-  <div class="frame f2">
-    <div class="slots" aria-hidden="true"></div>
-    <div class="inner page" id="page" aria-live="polite">
-      <div class="wipe" id="wipe"></div>
+<p class="hint" id="hint">Tournez l'objet</p>
 
-      <section class="chap ch0 on" data-c="blue" data-name="Accroche">
-        <p class="kicker"><b>01</b> Exposition · Musée de la musique</p>
-        <h1>Hassan Hajjaj<br>My Rock Stars</h1>
-        <div class="dates"><span>22 septembre 2026</span><span>25 avril 2027</span></div>
-        <p class="lead">Près de 40 portraits, de Billie Eilish à Rachid Taha, mis en scène dans un grand salon marocain pop. Un panthéon personnel où se croisent stars mondiales et musiciens gnawa.</p>
-        <div class="strip">
-          <img src="img/billie.jpg" alt="Billie Eilish par Hassan Hajjaj">
-          <img src="img/keziah.jpg" alt="Keziah Jones par Hassan Hajjaj">
-          <img src="img/alicia-swizz.jpg" alt="Alicia Keys et Swizz Beatz par Hassan Hajjaj">
-          <img src="img/souad-massi.jpg" alt="Souad Massi par Hassan Hajjaj">
-          <img src="img/amadou-mariam.jpg" alt="Amadou et Mariam par Hassan Hajjaj">
-          <img src="img/caravane.jpg" alt="Caravane par Hassan Hajjaj">
-        </div>
-      </section>
+<div class="ui">
+  <span class="idx" id="idx">01 / 05</span>
+  <span class="legal">Projet étudiant LISAA, site non officiel, usage strictement pédagogique. Textes : dossier de presse, Philharmonie de Paris. Œuvre © Hassan Hajjaj. Création sonore : Acid Arab.</span>
+</div>
+<p class="sr">Faites glisser l'objet, utilisez la molette de la souris ou les flèches du clavier pour changer de chapitre.</p>
 
-      <section class="chap" data-c="green" data-name="Manifeste">
-        <p class="kicker"><b>02</b> Manifeste et démarche</p>
-        <p class="word"><s>Andy Warhol</s><br><ins>Andy Wahloo</ins></p>
-        <div class="two">
-          <img src="img/hajjaj.jpg" alt="Hassan Hajjaj, appareil photo en main" style="aspect-ratio:4/5">
-          <div class="mini">
-            <p>Surnommé « Andy Wahloo » par son ami Rachid Taha. <em>Andi walou</em> : « je n'ai rien du tout » en arabe maghrébin. Le pop art, version récupération.</p>
-            <p>Il brouille les clichés entre culture africaine de la récupération et culture pop, détourne les logos du luxe et de la street culture.</p>
-            <p><b>Larache, années 1960</b>Une enfance dans une petite ville portuaire marocaine, près de Tanger. La musique gnawa imprègne le quotidien.</p>
-            <p><b>Londres, années 1970</b>Arrivé à 13 ans à Islington, il se rapproche des scènes diasporiques : sound systems, clubs, Camden.</p>
-          </div>
-        </div>
-      </section>
+<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-      <section class="chap" data-c="red" data-name="Anatomie d'un portrait">
-        <p class="kicker"><b>03</b> Anatomie d'un portrait</p>
-        <h2>Keziah Jones, 2011/1432</h2>
-        <div class="ana">
-          <div class="pic" id="pic">
-            <img src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, chemise blanche et pantalon bleu, sur fond rose, dans un cadre de boîtes bleues">
-          </div>
-          <ol class="layers" id="layers"></ol>
-        </div>
-      </section>
-
-      <section class="chap" data-c="orange" data-name="Acid Arab">
-        <p class="kicker"><b>04</b> Rencontre sonore</p>
-        <h2>Acid Arab remixe le salon</h2>
-        <div class="two">
-          <figure style="margin:0"><img src="img/acidarab.jpg" alt="Les trois membres d'Acid Arab" style="aspect-ratio:1"><figcaption style="font-size:12px;color:#777;margin-top:4px">Acid Arab © Julien Mignot</figcaption></figure>
-          <div class="mini">
-            <p>Le collectif signe la création sonore de l'exposition : sons traditionnels des cultures arabes, basses électroniques et pulsations du monde.</p>
-            <p><q>« Je mets un morceau et je photographie en rythme. C'est presque comme si je dansais avec l'appareil photo. »</q> Hassan Hajjaj</p>
-            <p><b>Les couleurs du rituel gnawa</b></p>
-            <div class="gnawa">
-              <span style="--g:var(--blue)">bleu, esprits du ciel et de la mer</span>
-              <span style="--g:var(--green)">vert, saints musulmans</span>
-              <span style="--g:#000">noir, esprits de la forêt</span>
-              <span style="--g:var(--red)">rouge, esprits des abattoirs</span>
-              <span style="--g:var(--yellow)">jaune et mauve, esprits des femmes</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="chap" data-c="sky" data-name="Infos pratiques">
-        <p class="kicker"><b>05</b> Infos pratiques</p>
-        <h2>Venez poser avec les rock stars</h2>
-        <p class="lead">Musée de la musique, Philharmonie de Paris. Du 22 septembre 2026 au 25 avril 2027.</p>
-        <div class="grid">
-          <div><h3>Horaires</h3><ul><li>Mardi au vendredi <b>12 h à 18 h</b></li><li>Samedi et dimanche <b>10 h à 18 h</b></li><li>Lundi <b>fermé</b></li></ul></div>
-          <div><h3>Tarifs</h3><ul><li>Plein tarif <b>12 €</b></li><li>26 à 28 ans <b>10 €</b></li><li>Moins de 26 ans <b>6 €</b></li><li>Moins de 12 ans <b>gratuit</b></li></ul></div>
-          <div><h3>Accès</h3><p>221 avenue Jean-Jaurès, 75019 Paris. Métro 5, tramway 3b, Porte de Pantin.</p></div>
-          <div><h3>Visite guidée</h3><p>Samedis à 11 h jusqu'au 30 janvier 2027, 16 € entrée incluse. Livret-jeu gratuit dès 6 ans.</p></div>
-        </div>
-        <a class="buy" href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver mon billet →</a>
-      </section>
-    </div>
-  </div>
-</main>
-
-<nav class="dots" id="dots" aria-label="Chapitres"></nav>
-
-<footer>
-  <p><b>Projet étudiant</b> réalisé dans le cadre du workshop storyscrolling LISAA. Site non officiel, usage strictement pédagogique.</p>
-  <p>Textes et informations : dossier de presse de l'exposition, Philharmonie de Paris. Commissariat : Marion Challier et Inès Geoffroy. Création sonore : Acid Arab.</p>
-  <p>Crédits photographiques : œuvres © Hassan Hajjaj (Billie Eilish, 2019/1440 ; Keziah Jones, 2011/1432 ; Alicia &amp; Swizz, 2023/1444 ; Mariam &amp; Amadou, 2017/1438 ; Souad Massi, 2018/1440 ; Caravane, 2011/1432). Portrait de Hassan Hajjaj © Jenny Fremont. Acid Arab © Julien Mignot.</p>
-</footer>
-
-<script src="js/gsap.min.js"></script>
-<script>
-{
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COLORS=['blue','green','mint','red','sky','orange','yellow'];
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
-const chaps=$$('.chap'), N=chaps.length, STEP=360/N;
+const chaps=$$('.chap'), N=chaps.length, STEP=Math.PI*2/N;
 
-/* ---------- le disque : sillons et repères des chapitres ---------- */
-$('#grooves').innerHTML=Array.from({length:18},(_,i)=>`<circle r="${44+i*3}"/>`).join('');
-$('#marks').innerHTML=chaps.map((c,k)=>{
-  const a=-k*STEP; // repère k passe sous l'aiguille quand le disque a tourné de k*STEP
-  return `<g transform="rotate(${a})"><rect x="-7" y="-97" width="14" height="10" rx="2" fill="${css(c.dataset.c)}"/><text y="-80" text-anchor="middle" fill="#fff" font-family="Jost,sans-serif" font-size="7">0${k+1}</text></g>`;
-}).join('');
+/* ---------- rendu ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const cv=renderer.domElement;cv.setAttribute('tabindex','0');cv.setAttribute('role','slider');
+cv.setAttribute('aria-label','Objet-molette : faites-le tourner pour changer de chapitre');
+cv.setAttribute('aria-valuemin','1');cv.setAttribute('aria-valuemax',String(N));
 
-/* ---------- objets (boîtes de conserve, cassettes, disques, étoiles) ---------- */
-const OBJ=[
- c=>`<svg viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="15" rx="1.5" fill="${c}"/><rect x="4" y="7" width="12" height="6" fill="#fff"/><text x="10" y="11.8" font-size="4" text-anchor="middle" font-family="Jost" fill="${c}">HH</text><ellipse cx="10" cy="3.2" rx="6" ry="1.4" fill="#ccc" stroke="#999" stroke-width=".4"/></svg>`,
- c=>`<svg viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="10" rx="1.5" fill="${c}"/><rect x="5" y="7" width="10" height="4" rx="2" fill="#fff"/><circle cx="7.5" cy="9" r="1.2" fill="${c}"/><circle cx="12.5" cy="9" r="1.2" fill="${c}"/></svg>`,
- c=>`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#111"/><circle cx="10" cy="10" r="3.4" fill="${c}"/><circle cx="10" cy="10" r=".8" fill="#fff"/></svg>`,
- c=>`<svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.6.6-4.2 3.8 1.2 5.5L10 14l-5 2.9 1.2-5.5L2 7.6l5.6-.6z" fill="${c}"/></svg>`,
- c=>`<svg viewBox="0 0 20 20"><path d="M3 12c0-4 4-7 9-7 3 0 5 2 5 4s-3 6-8 6H5c-1.2 0-2-1.3-2-3z" fill="${c}"/><path d="M6 12h8" stroke="#fff" stroke-width="1.2"/></svg>`,
-];
-const pickObj=i=>OBJ[i%OBJ.length](css(COLORS[(i*3)%COLORS.length]));
+const scene=new THREE.Scene();
+const BG=new THREE.Color('#ecebe7');scene.background=BG;
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=.55;
 
-/* ---------- bordures : cases autour de chaque cadre ---------- */
-let slots=[], objCount=0;
-function buildSlots(){
-  slots=[];
-  $$('.frame').forEach(fr=>{
-    const box=fr.querySelector('.slots'), w=fr.clientWidth, h=fr.clientHeight;
-    const cell=parseFloat(getComputedStyle(fr).paddingTop);
-    const nx=Math.max(2,Math.floor(w/cell)), ny=Math.max(2,Math.floor(h/cell));
-    const gx=w/nx, gy=h/ny, pos=[];
-    for(let i=0;i<nx;i++){pos.push([i*gx+(gx-cell)/2,0]);pos.push([i*gx+(gx-cell)/2,h-cell])}
-    for(let j=1;j<ny-1;j++){pos.push([0,j*gy+(gy-cell)/2]);pos.push([w-cell,j*gy+(gy-cell)/2])}
-    const old=[...box.children].map(s=>s.innerHTML);
-    box.innerHTML=pos.map(([x,y])=>`<div class="slot" style="left:${x}px;top:${y}px"></div>`).join('');
-    [...box.children].forEach((s,i)=>{ if(old[i]){s.innerHTML=old[i];s.classList.add('full')} slots.push(s) });
-  });
-  // ordre de remplissage mélangé mais stable
-  slots.sort((a,b)=>hash(a.style.left+a.style.top)-hash(b.style.left+b.style.top));
+const cam=new THREE.PerspectiveCamera(28,1,.1,100);
+
+/* studio : mur et sol d'un seul blanc cassé */
+const studio=new THREE.MeshStandardMaterial({color:BG,roughness:1});
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,20),studio);wall.position.set(0,10,-.3);wall.receiveShadow=true;scene.add(wall);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,20),studio);floor.rotation.x=-Math.PI/2;floor.position.z=9.7;floor.receiveShadow=true;scene.add(floor);
+
+/* lumière : une fenêtre haute à gauche, douce */
+const key=new THREE.DirectionalLight('#fff8ee',2.4);key.position.set(-4,6,5);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.bias=-.0004;key.shadow.normalBias=.02;
+Object.assign(key.shadow.camera,{left:-4,right:4,top:5,bottom:-1,near:1,far:20});scene.add(key);
+scene.add(new THREE.HemisphereLight('#ffffff','#d9d6cf',.6));
+
+/* ---------- le cadre blanc ---------- */
+const FW=2.4, FH=3.0, BAR=.2, DEP=.1;
+const frame=new THREE.Group();frame.position.set(.55,1.75,-.3+DEP/2+.01);scene.add(frame);
+const lacquer=new THREE.MeshPhysicalMaterial({color:'#f7f6f2',roughness:.42,clearcoat:.35,clearcoatRoughness:.4});
+const bar=(w,h,x,y)=>{const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,DEP,4,.018),lacquer);m.position.set(x,y,0);m.castShadow=m.receiveShadow=true;frame.add(m)};
+bar(FW,BAR,0,FH/2-BAR/2);bar(FW,BAR,0,-FH/2+BAR/2);bar(BAR,FH-BAR*2,-FW/2+BAR/2,0);bar(BAR,FH-BAR*2,FW/2-BAR/2,0);
+// baguette intérieure en retrait, puis le fond
+const lip=.025;
+[[FW-BAR*2,lip,0,FH/2-BAR-lip/2],[FW-BAR*2,lip,0,-FH/2+BAR+lip/2],[lip,FH-BAR*2,-FW/2+BAR+lip/2,0],[lip,FH-BAR*2,FW/2-BAR-lip/2,0]].forEach(([w,h,x,y])=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,DEP*.6),lacquer);m.position.set(x,y,-DEP*.2);m.receiveShadow=true;frame.add(m)});
+const board=new THREE.Mesh(new THREE.PlaneGeometry(FW-BAR*2,FH-BAR*2),new THREE.MeshStandardMaterial({color:'#fbfaf7',roughness:.95}));
+board.position.z=-DEP*.45;board.receiveShadow=true;frame.add(board);
+const IW=FW-BAR*2-lip*2, IH=FH-BAR*2-lip*2;
+
+/* ---------- l'objet : bonbonne de gaz (provisoire) ---------- */
+const pivot=new THREE.Group();scene.add(pivot);
+function bottle(){
+  const g=new THREE.Group();
+  const paint=new THREE.MeshPhysicalMaterial({color:'#1d4fb8',roughness:.38,metalness:.25,clearcoat:.7,clearcoatRoughness:.25,side:THREE.DoubleSide});
+  const steel=new THREE.MeshStandardMaterial({color:'#c9c9c4',roughness:.3,metalness:1});
+  const brass=new THREE.MeshStandardMaterial({color:'#b89650',roughness:.35,metalness:1});
+  const R=.36,H=1.0,B=.08;
+  // corps : profil tourné (fond bombé, épaules arrondies)
+  const p=[new THREE.Vector2(0,B)];
+  for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;p.push(new THREE.Vector2(.1+(R-.1)*Math.sin(a),B+.1*(1-Math.cos(a))))}
+  p.push(new THREE.Vector2(R,B+H-.22));
+  for(let i=0;i<=12;i++){const a=i/12*Math.PI/2;p.push(new THREE.Vector2(.07+(R-.07)*Math.cos(a),B+H-.22+.22*Math.sin(a)))}
+  p.push(new THREE.Vector2(0,B+H));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(p,96),paint));
+  // cordon de soudure
+  const weld=new THREE.Mesh(new THREE.TorusGeometry(R+.002,.007,8,96),paint);weld.rotation.x=Math.PI/2;weld.position.y=B+H*.48;g.add(weld);
+  // pied
+  const foot=new THREE.Mesh(new THREE.CylinderGeometry(R*.82,R*.86,.1,64,1,true),paint);foot.position.y=.05;g.add(foot);
+  // collerette avec deux poignées découpées (asymétrique : on voit la rotation)
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.19,.2,.2,64,1,true),paint);ring.position.y=B+H+.06;g.add(ring);
+  const hole=new THREE.MeshStandardMaterial({color:'#0a0a0a',roughness:1});
+  [0,Math.PI].forEach(a=>{const h=new THREE.Mesh(new RoundedBoxGeometry(.13,.05,.02,3,.02),hole);h.position.set(Math.sin(a)*.2,B+H+.1,Math.cos(a)*.2);h.rotation.y=a;g.add(h)});
+  // robinet
+  const valve=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.12,24),brass);valve.position.y=B+H+.04;g.add(valve);
+  const spout=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.09,16),brass);spout.rotation.z=Math.PI/2;spout.position.set(.05,B+H+.06,0);g.add(spout);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.025,6),steel);cap.position.y=B+H+.11;g.add(cap);
+  // étiquette papier collée sur le corps
+  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#f4f1ea';x.fillRect(0,0,512,256);x.fillStyle='#111';x.font='500 44px Jost, sans-serif';x.fillText('BUTANE',36,92);
+  x.font='30px Jost, sans-serif';x.fillText('13 KG',36,142);x.font='22px Jost, sans-serif';x.fillText('MY ROCK STARS',36,212);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const label=new THREE.Mesh(new THREE.CylinderGeometry(R+.003,R+.003,.3,48,1,true,-.55,1.1),new THREE.MeshStandardMaterial({map:tex,roughness:.85}));
+  label.position.y=B+H*.3;g.add(label);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  g.userData.tex=tex;
+  return g;
 }
-const hash=s=>{let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+let obj=bottle();pivot.add(obj);
+// modèle de Nathan, s'il est déposé
+new GLTFLoader().load('assets/objet.glb',gl=>{
+  const m=gl.scene;const b=new THREE.Box3().setFromObject(m),s=new THREE.Vector3();b.getSize(s);
+  m.scale.setScalar(1.25/Math.max(s.y,.001));b.setFromObject(m);const c=new THREE.Vector3();b.getCenter(c);
+  m.position.set(-c.x,-b.min.y,-c.z);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
+  pivot.remove(obj);obj=m;pivot.add(obj);
+},undefined,()=>{});
 
-const discEl=$('#disc');
-function spawn(){
-  const empty=slots.filter(s=>!s.classList.contains('full'));
-  const target=empty.length?empty[0]:slots[objCount%slots.length];
-  const html=pickObj(objCount++);
-  if(RM){target.innerHTML=html;target.classList.add('full');return}
-  const d=discEl.getBoundingClientRect(), t=target.getBoundingClientRect();
-  const f=document.createElement('div');f.className='fly';f.innerHTML=html;document.body.appendChild(f);
-  const sx=d.left+d.width/2-t.width/2, sy=d.top+d.height/2-t.height/2;
-  gsap.fromTo(f,{x:sx,y:sy,scale:.2,rotation:gsap.utils.random(-180,180)},{x:t.left,y:t.top,scale:1,rotation:0,duration:.75,ease:'back.out(1.4)',
-    onComplete:()=>{target.innerHTML=html;target.classList.add('full');f.remove();gsap.fromTo(target,{scale:1.35},{scale:1,duration:.3})}});
+/* ---------- cadrage ---------- */
+const sheet=$('#sheet'), hint=$('#hint');
+function layout(){
+  const w=innerWidth,h=innerHeight,asp=w/h;renderer.setSize(w,h);cam.aspect=asp;
+  const narrow=asp<1;
+  cam.fov=narrow?34:26;
+  if(narrow){pivot.position.set(-.6,0,1.4);const d=Math.max(12,5.4/asp);cam.position.set(.3,1.7,d);cam.lookAt(.3,1.55,0)}
+  else{pivot.position.set(-1.1,0,.9);const d=Math.max(9.6,9.6*1.45/asp);cam.position.set(-.15,1.9,d);cam.lookAt(-.15,1.55,0)}
+  cam.updateProjectionMatrix();
+  // la zone de texte suit l'intérieur du cadre
+  const p=(x,y)=>{const v=new THREE.Vector3(x,y,-DEP*.45);frame.localToWorld(v);v.project(cam);return[(v.x+1)/2*w,(1-v.y)/2*h]};
+  const [x0,y0]=p(-IW/2,IH/2),[x1,y1]=p(IW/2,-IH/2);
+  Object.assign(sheet.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'});
+  const t=new THREE.Vector3(0,1.25,0);pivot.localToWorld(t);t.project(cam);
+  Object.assign(hint.style,{left:(t.x+1)/2*w+'px',top:(1-t.y)/2*h-110+'px'});
 }
-
-/* ---------- chapitres ---------- */
-let cur=0;
-$('#dots').innerHTML=chaps.map((c,k)=>`<button data-go="${k}">${String(k+1).padStart(2,'0')} ${c.dataset.name}</button>`).join('');
-function show(k,instant){
-  k=((k%N)+N)%N; if(k===cur&&!instant)return;
-  const prev=chaps[cur]; cur=k; const next=chaps[k];
-  document.documentElement.style.setProperty('--c',css(next.dataset.c));
-  $('#side').textContent=`FACE ${k<3?'A':'B'} · 0${k+1}`;
-  discEl.setAttribute('aria-valuenow',k+1);discEl.setAttribute('aria-valuetext',next.dataset.name);
-  $$('#dots button').forEach((b,i)=>b.setAttribute('aria-current',i===k));
-  if(instant||RM){prev.classList.remove('on');next.classList.add('on');next.scrollTop=0;return}
-  gsap.timeline()
-    .set('#wipe',{transformOrigin:'left'})
-    .to('#wipe',{scaleX:1,duration:.32,ease:'power3.in'})
-    .add(()=>{prev.classList.remove('on');next.classList.add('on');next.scrollTop=0})
-    .set('#wipe',{transformOrigin:'right'})
-    .to('#wipe',{scaleX:0,duration:.38,ease:'power3.out'})
-    .from(next.children,{y:24,opacity:0,stagger:.06,duration:.4,ease:'power2.out'},'-=.2');
-}
+addEventListener('resize',layout);
 
 /* ---------- la molette ---------- */
-let angle=0, vel=0, spun=0, inertia=null;
-const setAngle=a=>{
-  const d=a-angle; angle=a; discEl.style.transform=`rotate(${angle}deg)`;
-  spun+=Math.abs(d); while(spun>=40){spun-=40;spawn()}
-  show(Math.round(angle/STEP));
-};
-let tw=null, aim=0;
-const tweenTo=(t,dur,ease)=>{if(tw)tw.kill();aim=t;const o={a:angle};tw=gsap.to(o,{a:t,duration:RM?0:dur,ease,onUpdate:()=>setAngle(o.a),onComplete:()=>tw=null})};
-function snap(){tweenTo(Math.round(angle/STEP)*STEP,.45,'back.out(2)')}
-function turnBy(steps){const base=tw?aim:Math.round(angle/STEP)*STEP;tweenTo(base+steps*STEP,.7,'power2.inOut');hideHint()}
-function goTo(k){const base=tw?aim:angle;let d=k-((Math.round(base/STEP)%N)+N)%N; if(d>N/2)d-=N; if(d<-N/2)d+=N; turnBy(d)}
-const hideHint=()=>$('#hint').classList.add('gone');
-
-let dragging=false,last=0,lastT=0;
-const ang=e=>{const r=discEl.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
-discEl.addEventListener('pointerdown',e=>{
-  dragging=true;discEl.setPointerCapture(e.pointerId);last=ang(e);lastT=performance.now();vel=0;
-  if(inertia)cancelAnimationFrame(inertia);if(tw){tw.kill();tw=null}hideHint();
-});
-discEl.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  const a=ang(e);let d=a-last;if(d>180)d-=360;if(d<-180)d+=360;
-  const now=performance.now();vel=d/Math.max(1,now-lastT)*16;last=a;lastT=now;
-  setAngle(angle+d);
-});
-const release=()=>{
-  if(!dragging)return;dragging=false;
-  if(RM||Math.abs(vel)<1.5){snap();return}
-  const tick=()=>{vel*=.94;setAngle(angle+vel);if(Math.abs(vel)>.6)inertia=requestAnimationFrame(tick);else{inertia=null;snap()}};
-  inertia=requestAnimationFrame(tick);
-};
-discEl.addEventListener('pointerup',release);discEl.addEventListener('pointercancel',release);
-
-// secours : molette de la souris sur le cadre du disque, clavier, boutons
-let wheelAcc=0,wheelTimer;
-$('.f1').addEventListener('wheel',e=>{e.preventDefault();hideHint();wheelAcc+=e.deltaY;clearTimeout(wheelTimer);
-  if(Math.abs(wheelAcc)>=60){turnBy(Math.sign(wheelAcc));wheelAcc=0}wheelTimer=setTimeout(()=>wheelAcc=0,200)},{passive:false});
-discEl.addEventListener('keydown',e=>{
-  const m={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
-  if(m){e.preventDefault();turnBy(m)} else if(e.key==='Home'){e.preventDefault();goTo(0)} else if(e.key==='End'){e.preventDefault();goTo(N-1)}
-});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();goTo(+b.dataset.go)}});
-
-/* ---------- chapitre 3 : anatomie ---------- */
-const LAYERS=[
- ['Le cadre','Des boîtes de conserve empilées et répétées, entre zellige marocain et Campbell’s Soup d’Andy Warhol. Le cadre fait partie de l’œuvre.',[50,4]],
- ['Le décor','Un textile coloré tendu derrière le modèle, comme chez Malick Sidibé et Seydou Keïta. Souvent en lumière naturelle.',[80,45]],
- ['Le stylisme','Hajjaj habille lui-même ses modèles : bonnet, lunettes miroir, chemise blanche, pantalon imprimé, baskets léopard.',[44,56]],
- ['Le récit','<q>« Quand je fais le portrait de Keziah Jones, c’est tout à la fois Paris et le Nigeria en une seule photo. »</q>',[40,17]],
-];
-$('#layers').innerHTML=LAYERS.map(([h,p],i)=>`<li data-i="${i}"><b>${i+1}. ${h}</b>${p}</li>`).join('');
-$('#pic').insertAdjacentHTML('beforeend',LAYERS.map(([h,,[x,y]],i)=>`<button class="hot" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="${h}">${i+1}</button>`).join(''));
-const pickLayer=i=>$$('#layers li,#pic .hot').forEach(el=>el.classList.toggle('on',+el.dataset.i===i));
-$$('#layers li,#pic .hot').forEach(el=>el.addEventListener('click',()=>pickLayer(+el.dataset.i)));
-pickLayer(0);
-
-/* ---------- départ ---------- */
-buildSlots();
-// le cadre démarre à moitié garni, comme une œuvre en cours
-const start=Math.round(slots.length*.4);for(let i=0;i<start;i++){const s=slots[i];s.innerHTML=pickObj(objCount++);s.classList.add('full')}
-show(0,true);
-let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(buildSlots,120)}).observe($('.f2'));addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(buildSlots,120)});
+let ang=0, vel=0, cur=-1, tween=null, aim=0;
+function show(k){
+  k=((k%N)+N)%N;if(k===cur)return;cur=k;
+  chaps.forEach((c,i)=>c.classList.toggle('on',i===k));
+  $('#idx').textContent=`0${k+1} / 0${N}`;
+  cv.setAttribute('aria-valuenow',k+1);cv.setAttribute('aria-valuetext',chaps[k].dataset.name);
 }
+const setAng=a=>{ang=a;pivot.rotation.y=ang;show(Math.round(ang/STEP))};
+function tweenTo(t,ms){
+  aim=t;const a0=ang,t0=performance.now();ms=RM?0:ms;
+  tween=()=>{const u=ms?Math.min(1,(performance.now()-t0)/ms):1;const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;setAng(a0+(t-a0)*e);if(u>=1)tween=null};
+}
+const snap=()=>tweenTo(Math.round(ang/STEP)*STEP,450);
+const turn=d=>{const base=tween?aim:Math.round(ang/STEP)*STEP;tweenTo(base+d*STEP,700);hint.classList.add('gone')};
+
+let drag=false,lx=0,lt=0;
+cv.addEventListener('pointerdown',e=>{drag=true;cv.setPointerCapture(e.pointerId);cv.classList.add('drag');lx=e.clientX;lt=performance.now();vel=0;tween=null;hint.classList.add('gone')});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const d=(e.clientX-lx)*.009,now=performance.now();vel=d/Math.max(1,now-lt)*16;lx=e.clientX;lt=now;setAng(ang+d)});
+const up=()=>{if(!drag)return;drag=false;cv.classList.remove('drag');if(RM||Math.abs(vel)<.01){vel=0;snap()}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+let wa=0,wt;addEventListener('wheel',e=>{wa+=e.deltaY;clearTimeout(wt);if(Math.abs(wa)>=60){turn(Math.sign(wa));wa=0}wt=setTimeout(()=>wa=0,200)},{passive:true});
+addEventListener('keydown',e=>{const m={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(m){e.preventDefault();turn(m)}});
+
+/* ---------- boucle : rien ne bouge tant qu'on ne touche pas l'objet ---------- */
+function loop(){
+  if(!drag&&!tween&&vel){vel*=.94;setAng(ang+vel);if(Math.abs(vel)<=.004){vel=0;snap()}}
+  if(tween)tween();
+  renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+layout();show(0);loop();
+document.fonts.ready.then(()=>{const t=obj.userData.tex;if(t){const c=t.image.getContext('2d');c.fillStyle='#f4f1ea';c.fillRect(0,0,512,256);c.fillStyle='#111';c.font='500 44px Jost, sans-serif';c.fillText('BUTANE',36,92);c.font='30px Jost, sans-serif';c.fillText('13 KG',36,142);c.font='22px Jost, sans-serif';c.fillText('MY ROCK STARS',36,212);t.needsUpdate=true}$('#load').classList.add('gone')});
 </script>
 </body>
 </html>

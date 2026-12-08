@@ -7,38 +7,38 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Marcellus&display=swap" rel="stylesheet">
 <style>
-/* V2 brute : un cadre blanc en 3D, un objet en 3D devant, à gauche. Rien d'autre.
-   L'objet est la molette : immobile au repos, on le fait tourner pour changer de chapitre.
-   Le texte s'inscrit dans le cadre. Bonbonne procédurale en attendant les modèles de Nathan
-   (déposer assets/objet.glb : il remplace automatiquement la bonbonne). */
+/* V2 brute, d'après la référence de Nathan : un bloc blanc percé de deux niches.
+   Niche de gauche : la bonbonne de gaz, qui sert de molette (immobile au repos).
+   Niche de droite : vide, le texte du chapitre s'y inscrit. Rien d'autre.
+   Bonbonne procédurale en attendant les modèles de Nathan : déposer assets/objet.glb la remplace. */
 :root{--ink:#111;--disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#ecebe7;color:var(--ink);font:15px/1.45 var(--txt)}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9e8e4;color:var(--ink);font:15px/1.45 var(--txt)}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas.drag{cursor:grabbing}
 h1,h2{font-family:var(--disp);font-weight:400;margin:0;line-height:1}
 p{margin:0}
-.sheet{position:fixed;pointer-events:none;display:grid;align-content:center;container-type:size}
-.chap{grid-area:1/1;padding:9cqw;opacity:0;transition:opacity .5s;display:grid;gap:3cqh;align-content:center}
+.sheet{position:fixed;pointer-events:none;display:grid;container-type:size}
+.chap{grid-area:1/1;padding:6cqw;opacity:0;transition:opacity .5s;display:grid;gap:3cqh;align-content:center}
 .chap.on{opacity:1}
 .chap.on a{pointer-events:auto}
-.n{font-size:max(11px,2.6cqw);letter-spacing:.14em}
-.chap h2{font-size:9cqw}
-.chap h1{font-size:12cqw;line-height:.95}
-.chap p{font-size:max(12px,3.4cqw);max-width:34em}
-.chap img{width:56cqw;max-height:50cqh;object-fit:contain;object-position:left}
-.chap ul{list-style:none;margin:0;padding:0;font-size:max(12px,3.2cqw)}
-.chap li{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:.5cqh 0}
+.n{font-size:max(10px,3cqw);letter-spacing:.14em}
+.chap h2{font-size:10cqw}
+.chap h1{font-size:12.5cqw;line-height:.95}
+.chap p{font-size:max(11px,3.9cqw)}
+.chap img{width:62cqw;max-height:46cqh;object-fit:contain;object-position:left}
+.chap ul{list-style:none;margin:0;padding:0;font-size:max(11px,3.7cqw)}
+.chap li{display:flex;justify-content:space-between;border-bottom:1px solid rgba(0,0,0,.12);padding:.5cqh 0}
 .chap a{color:inherit}
-.ui{position:fixed;left:24px;right:24px;bottom:18px;display:flex;justify-content:space-between;align-items:end;gap:20px;font-size:12px;pointer-events:none;color:#555}
-.ui .idx{font-size:13px;letter-spacing:.14em;color:var(--ink)}
-.ui .legal{max-width:52ch;text-align:right}
-.hint{position:fixed;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transform:translate(-50%,0);pointer-events:none;transition:opacity .6s;white-space:nowrap;margin:0}
+.ui{position:fixed;left:20px;right:20px;bottom:14px;display:flex;justify-content:space-between;align-items:end;gap:20px;font-size:11px;pointer-events:none;color:#666}
+.ui .idx{font-size:12px;letter-spacing:.14em;color:var(--ink)}
+.ui .legal{max-width:56ch;text-align:right}
+.hint{position:fixed;font-size:11px;letter-spacing:.14em;text-transform:uppercase;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .6s;white-space:nowrap;margin:0;color:#444}
 .hint.gone{opacity:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#load{position:fixed;inset:0;display:grid;place-items:center;font-size:12px;letter-spacing:.14em;background:#ecebe7;transition:opacity .6s;z-index:9}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:12px;letter-spacing:.14em;background:#e9e8e4;transition:opacity .6s;z-index:9}
 #load.gone{opacity:0;pointer-events:none}
-@media (max-aspect-ratio:1/1){.ui{flex-direction:column;align-items:start;gap:6px}.ui .legal{text-align:left;font-size:10px}}
+@media (max-aspect-ratio:1/1){.ui{flex-direction:column;align-items:start;gap:4px}.ui .legal{text-align:left;font-size:10px}}
 </style>
 </head>
 <body>
@@ -48,7 +48,7 @@ p{margin:0}
   <section class="chap on" data-name="Accroche">
     <p class="n">01 / 05</p>
     <h1>Hassan Hajjaj<br>My Rock Stars</h1>
-    <p>Musée de la musique, Philharmonie de Paris.<br>22 septembre 2026 – 25 avril 2027.</p>
+    <p>Musée de la musique, Philharmonie de Paris. 22 septembre 2026 – 25 avril 2027.</p>
   </section>
   <section class="chap" data-name="Manifeste">
     <p class="n">02 / 05</p>
@@ -59,7 +59,7 @@ p{margin:0}
     <p class="n">03 / 05</p>
     <h2>Keziah Jones, 2011/1432</h2>
     <img src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, sur fond rose, dans un cadre de boîtes bleues">
-    <p>Un cadre de boîtes de conserve, un textile tendu, des vêtements dessinés par Hajjaj. « Paris et le Nigeria en une seule photo. »</p>
+    <p>Un cadre de boîtes de conserve, un textile tendu, des vêtements dessinés par Hajjaj.</p>
   </section>
   <section class="chap" data-name="Acid Arab">
     <p class="n">04 / 05</p>
@@ -75,23 +75,22 @@ p{margin:0}
       <li>Plein tarif <span>12 €</span></li>
       <li>Moins de 26 ans <span>6 €</span></li>
     </ul>
-    <p>221 avenue Jean-Jaurès, Paris 19e. <a href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver →</a></p>
+    <p>221 av. Jean-Jaurès, Paris 19e. <a href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver →</a></p>
   </section>
 </div>
 
-<p class="hint" id="hint">Tournez l'objet</p>
+<p class="hint" id="hint">Tournez la bonbonne</p>
 
 <div class="ui">
   <span class="idx" id="idx">01 / 05</span>
   <span class="legal">Projet étudiant LISAA, site non officiel, usage strictement pédagogique. Textes : dossier de presse, Philharmonie de Paris. Œuvre © Hassan Hajjaj. Création sonore : Acid Arab.</span>
 </div>
-<p class="sr">Faites glisser l'objet, utilisez la molette de la souris ou les flèches du clavier pour changer de chapitre.</p>
+<p class="sr">Faites glisser la bonbonne, utilisez la molette de la souris ou les flèches du clavier pour changer de chapitre.</p>
 
 <script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -101,107 +100,110 @@ const chaps=$$('.chap'), N=chaps.length, STEP=Math.PI*2/N;
 /* ---------- rendu ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const cv=renderer.domElement;cv.setAttribute('tabindex','0');cv.setAttribute('role','slider');
-cv.setAttribute('aria-label','Objet-molette : faites-le tourner pour changer de chapitre');
+cv.setAttribute('aria-label','Bonbonne-molette : faites-la tourner pour changer de chapitre');
 cv.setAttribute('aria-valuemin','1');cv.setAttribute('aria-valuemax',String(N));
 
-const scene=new THREE.Scene();
-const BG=new THREE.Color('#ecebe7');scene.background=BG;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e8e4');
 const pm=new THREE.PMREMGenerator(renderer);
-scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=.55;
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=.35;
+const cam=new THREE.PerspectiveCamera(24,1,.1,100);
 
-const cam=new THREE.PerspectiveCamera(28,1,.1,100);
+/* ---------- le bloc blanc et ses deux niches ---------- */
+const W=1.0, H=1.4, D=.85, GAP=.24;          // ouverture, profondeur, montant central
+const white=new THREE.MeshStandardMaterial({color:'#efeeea',roughness:.92});
+// dégradé peint à l'intérieur : plus sombre vers le fond et vers le haut, comme une vraie niche
+function shade(dark){ // dark : côté sombre du dégradé dans le canvas (top, bottom, left, right)
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const [x0,y0,x1,y1]={top:[0,0,0,256],bottom:[0,256,0,0],left:[0,0,256,0],right:[256,0,0,0]}[dark];
+  const g=x.createLinearGradient(x0,y0,x1,y1);
+  g.addColorStop(0,'#9a9893');g.addColorStop(.5,'#d3d1cc');g.addColorStop(1,'#efeeea');
+  x.fillStyle=g;x.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const M=d=>new THREE.MeshStandardMaterial({map:shade(d),roughness:.95});
+const backMat=M('top'), leftMat=M('right'), rightMat=M('left'), ceilMat=M('bottom');
+const block=new THREE.Group();scene.add(block);
+let niches=[];
+function buildBlock(stacked){
+  block.clear();niches=[];
+  const cx=stacked?[0,0]:[-(W+GAP)/2,(W+GAP)/2], cy=stacked?[(H+GAP)/2,-(H+GAP)/2]:[0,0];
+  // façade percée
+  const s=new THREE.Shape();s.moveTo(-20,-20);s.lineTo(20,-20);s.lineTo(20,20);s.lineTo(-20,20);
+  for(let i=0;i<2;i++){const h=new THREE.Path(),x=cx[i],y=cy[i];h.moveTo(x-W/2,y-H/2);h.lineTo(x-W/2,y+H/2);h.lineTo(x+W/2,y+H/2);h.lineTo(x+W/2,y-H/2);s.holes.push(h)}
+  const face=new THREE.Mesh(new THREE.ShapeGeometry(s),white);face.receiveShadow=true;block.add(face);
+  for(let i=0;i<2;i++){
+    const g=new THREE.Group();g.position.set(cx[i],cy[i],0);block.add(g);
+    const pl=(w,h,mat,pos,rot)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(...pos);m.rotation.set(...rot);m.receiveShadow=m.castShadow=true;g.add(m);return m};
+    pl(W,H,backMat,[0,0,-D],[0,0,0]);
+    pl(D,H,leftMat,[-W/2,0,-D/2],[0,Math.PI/2,0]);
+    pl(D,H,rightMat,[W/2,0,-D/2],[0,-Math.PI/2,0]);
+    pl(W,D,ceilMat,[0,H/2,-D/2],[Math.PI/2,0,0]);
+    pl(W,D,white,[0,-H/2,-D/2],[-Math.PI/2,0,0]);
+    // petit chanfrein lumineux sur le bord avant
+    niches.push(g);
+  }
+  niches[0].add(pivot);pivot.position.set(0,-H/2,-D*.5);
+}
 
-/* studio : mur et sol d'un seul blanc cassé */
-const studio=new THREE.MeshStandardMaterial({color:BG,roughness:1});
-const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,20),studio);wall.position.set(0,10,-.3);wall.receiveShadow=true;scene.add(wall);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,20),studio);floor.rotation.x=-Math.PI/2;floor.position.z=9.7;floor.receiveShadow=true;scene.add(floor);
+/* ---------- lumière : une source haute devant, douce, qui creuse l'intérieur ---------- */
+const key=new THREE.DirectionalLight('#fff6ea',2.2);key.position.set(-1.6,3.2,4.5);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);key.shadow.radius=8;key.shadow.bias=-.0005;key.shadow.normalBias=.02;
+Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:15});scene.add(key);
+scene.add(new THREE.HemisphereLight('#ffffff','#cfcac2',.75));
 
-/* lumière : une fenêtre haute à gauche, douce */
-const key=new THREE.DirectionalLight('#fff8ee',2.4);key.position.set(-4,6,5);key.castShadow=true;
-key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.bias=-.0004;key.shadow.normalBias=.02;
-Object.assign(key.shadow.camera,{left:-4,right:4,top:5,bottom:-1,near:1,far:20});scene.add(key);
-scene.add(new THREE.HemisphereLight('#ffffff','#d9d6cf',.6));
-
-/* ---------- le cadre blanc ---------- */
-const FW=2.4, FH=3.0, BAR=.2, DEP=.1;
-const frame=new THREE.Group();frame.position.set(.55,1.75,-.3+DEP/2+.01);scene.add(frame);
-const lacquer=new THREE.MeshPhysicalMaterial({color:'#f7f6f2',roughness:.42,clearcoat:.35,clearcoatRoughness:.4});
-const bar=(w,h,x,y)=>{const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,DEP,4,.018),lacquer);m.position.set(x,y,0);m.castShadow=m.receiveShadow=true;frame.add(m)};
-bar(FW,BAR,0,FH/2-BAR/2);bar(FW,BAR,0,-FH/2+BAR/2);bar(BAR,FH-BAR*2,-FW/2+BAR/2,0);bar(BAR,FH-BAR*2,FW/2-BAR/2,0);
-// baguette intérieure en retrait, puis le fond
-const lip=.025;
-[[FW-BAR*2,lip,0,FH/2-BAR-lip/2],[FW-BAR*2,lip,0,-FH/2+BAR+lip/2],[lip,FH-BAR*2,-FW/2+BAR+lip/2,0],[lip,FH-BAR*2,FW/2-BAR-lip/2,0]].forEach(([w,h,x,y])=>{
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,DEP*.6),lacquer);m.position.set(x,y,-DEP*.2);m.receiveShadow=true;frame.add(m)});
-const board=new THREE.Mesh(new THREE.PlaneGeometry(FW-BAR*2,FH-BAR*2),new THREE.MeshStandardMaterial({color:'#fbfaf7',roughness:.95}));
-board.position.z=-DEP*.45;board.receiveShadow=true;frame.add(board);
-const IW=FW-BAR*2-lip*2, IH=FH-BAR*2-lip*2;
-
-/* ---------- l'objet : bonbonne de gaz (provisoire) ---------- */
-const pivot=new THREE.Group();scene.add(pivot);
+/* ---------- la bonbonne (provisoire) ---------- */
+const pivot=new THREE.Group();
 function bottle(){
   const g=new THREE.Group();
-  const paint=new THREE.MeshPhysicalMaterial({color:'#1d4fb8',roughness:.38,metalness:.25,clearcoat:.7,clearcoatRoughness:.25,side:THREE.DoubleSide});
-  const steel=new THREE.MeshStandardMaterial({color:'#c9c9c4',roughness:.3,metalness:1});
-  const brass=new THREE.MeshStandardMaterial({color:'#b89650',roughness:.35,metalness:1});
-  const R=.36,H=1.0,B=.08;
-  // corps : profil tourné (fond bombé, épaules arrondies)
-  const p=[new THREE.Vector2(0,B)];
-  for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;p.push(new THREE.Vector2(.1+(R-.1)*Math.sin(a),B+.1*(1-Math.cos(a))))}
-  p.push(new THREE.Vector2(R,B+H-.22));
-  for(let i=0;i<=12;i++){const a=i/12*Math.PI/2;p.push(new THREE.Vector2(.07+(R-.07)*Math.cos(a),B+H-.22+.22*Math.sin(a)))}
-  p.push(new THREE.Vector2(0,B+H));
-  g.add(new THREE.Mesh(new THREE.LatheGeometry(p,96),paint));
-  // cordon de soudure
-  const weld=new THREE.Mesh(new THREE.TorusGeometry(R+.002,.007,8,96),paint);weld.rotation.x=Math.PI/2;weld.position.y=B+H*.48;g.add(weld);
-  // pied
-  const foot=new THREE.Mesh(new THREE.CylinderGeometry(R*.82,R*.86,.1,64,1,true),paint);foot.position.y=.05;g.add(foot);
-  // collerette avec deux poignées découpées (asymétrique : on voit la rotation)
-  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.19,.2,.2,64,1,true),paint);ring.position.y=B+H+.06;g.add(ring);
-  const hole=new THREE.MeshStandardMaterial({color:'#0a0a0a',roughness:1});
-  [0,Math.PI].forEach(a=>{const h=new THREE.Mesh(new RoundedBoxGeometry(.13,.05,.02,3,.02),hole);h.position.set(Math.sin(a)*.2,B+H+.1,Math.cos(a)*.2);h.rotation.y=a;g.add(h)});
-  // robinet
-  const valve=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.12,24),brass);valve.position.y=B+H+.04;g.add(valve);
-  const spout=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.09,16),brass);spout.rotation.z=Math.PI/2;spout.position.set(.05,B+H+.06,0);g.add(spout);
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.025,6),steel);cap.position.y=B+H+.11;g.add(cap);
-  // étiquette papier collée sur le corps
-  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
-  x.fillStyle='#f4f1ea';x.fillRect(0,0,512,256);x.fillStyle='#111';x.font='500 44px Jost, sans-serif';x.fillText('BUTANE',36,92);
-  x.font='30px Jost, sans-serif';x.fillText('13 KG',36,142);x.font='22px Jost, sans-serif';x.fillText('MY ROCK STARS',36,212);
+  const paint=new THREE.MeshPhysicalMaterial({color:'#0b3fc4',roughness:.22,metalness:.35,clearcoat:1,clearcoatRoughness:.08});
+  const R=.33,Y0=.02,Y1=.62,YD=.88,RC=.19,YT=1.0;
+  const p=[new THREE.Vector2(0,Y0),new THREE.Vector2(R-.03,Y0),new THREE.Vector2(R,Y0+.03),new THREE.Vector2(R,Y1)];
+  for(let i=1;i<=14;i++){const a=i/14*Math.PI/2;p.push(new THREE.Vector2(RC+(R-RC)*Math.cos(a),Y1+(YD-Y1)*Math.sin(a)))}
+  p.push(new THREE.Vector2(RC+.015,YD+.005));p.push(new THREE.Vector2(RC+.015,YD+.03));
+  for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;p.push(new THREE.Vector2((RC+.015)*Math.cos(a),YD+.03+(YT-YD-.03)*Math.sin(a)))}
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(p,128),paint));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(R+.004,.009,10,128),paint);ring.rotation.x=Math.PI/2;ring.position.y=Y1;g.add(ring);
+  // marque inventée, façon logo détourné (sert aussi à voir la rotation)
+  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+  const arc=(col,a0,a1)=>{x.strokeStyle=col;x.lineWidth=34;x.lineCap='round';x.beginPath();x.arc(256,190,110,a0,a1);x.stroke()};
+  arc('#32d32c',-2.6,-.6);arc('#ec2013',-.3,1.3);arc('#fdd60e',1.6,3.2);
+  x.fillStyle='#fff';x.textAlign='center';x.font='500 54px Jost, sans-serif';x.fillText('ROCK STARS',256,400);
+  x.font='30px Jost, sans-serif';x.fillText('HAJJAJ · 13 KG',256,446);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const label=new THREE.Mesh(new THREE.CylinderGeometry(R+.003,R+.003,.3,48,1,true,-.55,1.1),new THREE.MeshStandardMaterial({map:tex,roughness:.85}));
-  label.position.y=B+H*.3;g.add(label);
+  const logo=new THREE.Mesh(new THREE.CylinderGeometry(R+.002,R+.002,.4,64,1,true,-.66,1.32),new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.3}));
+  logo.position.y=.33;g.add(logo);g.userData.redraw=()=>{x.clearRect(0,0,512,512);arc('#32d32c',-2.6,-.6);arc('#ec2013',-.3,1.3);arc('#fdd60e',1.6,3.2);x.fillStyle='#fff';x.font='500 54px Jost, sans-serif';x.fillText('ROCK STARS',256,400);x.font='30px Jost, sans-serif';x.fillText('HAJJAJ · 13 KG',256,446);tex.needsUpdate=true};
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  g.userData.tex=tex;
   return g;
 }
 let obj=bottle();pivot.add(obj);
-// modèle de Nathan, s'il est déposé
 new GLTFLoader().load('assets/objet.glb',gl=>{
   const m=gl.scene;const b=new THREE.Box3().setFromObject(m),s=new THREE.Vector3();b.getSize(s);
-  m.scale.setScalar(1.25/Math.max(s.y,.001));b.setFromObject(m);const c=new THREE.Vector3();b.getCenter(c);
+  m.scale.setScalar(Math.min(1.06/s.y,.76/Math.max(s.x,s.z)));b.setFromObject(m);const c=new THREE.Vector3();b.getCenter(c);
   m.position.set(-c.x,-b.min.y,-c.z);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
   pivot.remove(obj);obj=m;pivot.add(obj);
 },undefined,()=>{});
 
-/* ---------- cadrage ---------- */
-const sheet=$('#sheet'), hint=$('#hint');
+/* ---------- cadrage : les deux niches remplissent l'écran ---------- */
+const sheet=$('#sheet'), hint=$('#hint');let stacked=null;
 function layout(){
   const w=innerWidth,h=innerHeight,asp=w/h;renderer.setSize(w,h);cam.aspect=asp;
-  const narrow=asp<1;
-  cam.fov=narrow?34:26;
-  if(narrow){pivot.position.set(-.6,0,1.4);const d=Math.max(12,5.4/asp);cam.position.set(.3,1.7,d);cam.lookAt(.3,1.55,0)}
-  else{pivot.position.set(-1.1,0,.9);const d=Math.max(9.6,9.6*1.45/asp);cam.position.set(-.15,1.9,d);cam.lookAt(-.15,1.55,0)}
-  cam.updateProjectionMatrix();
-  // la zone de texte suit l'intérieur du cadre
-  const p=(x,y)=>{const v=new THREE.Vector3(x,y,-DEP*.45);frame.localToWorld(v);v.project(cam);return[(v.x+1)/2*w,(1-v.y)/2*h]};
-  const [x0,y0]=p(-IW/2,IH/2),[x1,y1]=p(IW/2,-IH/2);
-  Object.assign(sheet.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'});
-  const t=new THREE.Vector3(0,1.25,0);pivot.localToWorld(t);t.project(cam);
-  Object.assign(hint.style,{left:(t.x+1)/2*w+'px',top:(1-t.y)/2*h-110+'px'});
+  const st=asp<.9;if(st!==stacked){stacked=st;buildBlock(st)}
+  const bw=(st?W:W*2+GAP)+.5, bh=(st?H*2+GAP:H)+.5;   // ce qu'il faut voir, avec un peu de blanc autour
+  const vf=THREE.MathUtils.degToRad(cam.fov);
+  const d=Math.max(bh/2/Math.tan(vf/2),bw/2/(Math.tan(vf/2)*asp));
+  cam.position.set(0,0,d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();scene.updateMatrixWorld(true);
+  // le texte se pose sur le fond de la niche de droite
+  const proj=(v)=>{v.project(cam);return[(v.x+1)/2*w,(1-v.y)/2*h]};
+  const n=niches[1];const a=proj(n.localToWorld(new THREE.Vector3(-W/2,H/2,-D))),b=proj(n.localToWorld(new THREE.Vector3(W/2,-H/2,-D)));
+  const a2=proj(n.localToWorld(new THREE.Vector3(-W/2,H/2,0))),b2=proj(n.localToWorld(new THREE.Vector3(W/2,-H/2,0)));
+  // entre le fond et l'ouverture, pour que le texte respire
+  const k=.85,L=a[0]*k+a2[0]*(1-k),T=a[1]*k+a2[1]*(1-k),R=b[0]*k+b2[0]*(1-k),B=b[1]*k+b2[1]*(1-k);
+  Object.assign(sheet.style,{left:L+'px',top:T+'px',width:(R-L)+'px',height:(B-T)+'px'});
+  const t=proj(niches[0].localToWorld(new THREE.Vector3(0,H/2-.12,0)));
+  Object.assign(hint.style,{left:t[0]+'px',top:t[1]+'px'});
 }
 addEventListener('resize',layout);
 
@@ -229,14 +231,14 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 let wa=0,wt;addEventListener('wheel',e=>{wa+=e.deltaY;clearTimeout(wt);if(Math.abs(wa)>=60){turn(Math.sign(wa));wa=0}wt=setTimeout(()=>wa=0,200)},{passive:true});
 addEventListener('keydown',e=>{const m={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(m){e.preventDefault();turn(m)}});
 
-/* ---------- boucle : rien ne bouge tant qu'on ne touche pas l'objet ---------- */
+/* ---------- boucle : rien ne bouge tant qu'on ne touche pas la bonbonne ---------- */
 function loop(){
   if(!drag&&!tween&&vel){vel*=.94;setAng(ang+vel);if(Math.abs(vel)<=.004){vel=0;snap()}}
   if(tween)tween();
   renderer.render(scene,cam);requestAnimationFrame(loop);
 }
 layout();show(0);loop();
-document.fonts.ready.then(()=>{const t=obj.userData.tex;if(t){const c=t.image.getContext('2d');c.fillStyle='#f4f1ea';c.fillRect(0,0,512,256);c.fillStyle='#111';c.font='500 44px Jost, sans-serif';c.fillText('BUTANE',36,92);c.font='30px Jost, sans-serif';c.fillText('13 KG',36,142);c.font='22px Jost, sans-serif';c.fillText('MY ROCK STARS',36,212);t.needsUpdate=true}$('#load').classList.add('gone')});
+document.fonts.ready.then(()=>{obj.userData.redraw?.();$('#load').classList.add('gone')});
 </script>
 </body>
 </html>

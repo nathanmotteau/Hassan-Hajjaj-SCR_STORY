@@ -79,6 +79,7 @@ figcaption{font-size:13px;margin-top:6px}
 .panel .mono{height:min(62vh,560px);background:var(--c);display:grid;place-items:center;font-family:var(--disp);font-size:clamp(60px,10vw,150px);color:#fff}
 .vol{height:100vh;position:relative;overflow:hidden;background:linear-gradient(#cfe3f3,#f4f1ea)}
 .vol canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vol #volCv{-webkit-mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 55%,transparent 100%)}
 .vol #clouds{pointer-events:none}
 .vol .cap{position:absolute;left:max(5vw,16px);bottom:clamp(40px,8vh,90px);max-width:min(520px,88vw);background:#fff;padding:22px 24px;border-left:10px solid var(--c);opacity:0;transform:translateY(20px);transition:.6s}
 .vol .cap.on{opacity:1;transform:none}
@@ -442,8 +443,12 @@ function frame(){requestAnimationFrame(frame);const b=sec.getBoundingClientRect(
  capA.classList.toggle('on',p>.04&&p<.34);capB.classList.toggle('on',p>.7);src.textContent=inA?(hasA?SRC_A:'Image provisoire : Larache vers 1960'):SRC_B;
  flat.style.opacity=inA&&!hasA?1:0;
  if(ok){if(A)A.visible=inA;B.visible=!inA;
-  if(inA){const e=ease(clamp(p/.4));cam.position.set(Math.sin(t)*.3,3.2-e*1.2+k*1.8,.3+e*1.2);cam.lookAt(0,0,0);A&&(A.rotation.y=.3-e*.3)}
-  else{const e=ease(clamp((p-.6)/.4));cam.position.set(0,2.8+k*1.5-e*2,.02+e*1.3);cam.lookAt(0,-.05*e,-.1*e);B.rotation.y=-.4+e*.4+t*.6}
+  // top-shots uniquement : caméra à la verticale, zoom lent vers les toits, légère rotation de l'image
+  let tx,tz,h;
+  if(inA){const e=ease(clamp(p/.4));tx=.25;tz=-.05;h=1.75-e*.4+k*2.2}
+  else{const e=ease(clamp((p-.6)/.4));tx=.15;tz=-.1;h=1.05-e*.4+k*2.2}
+  const rot=(RM?0:p*.9)+t*2;cam.up.set(Math.sin(rot),0,-Math.cos(rot));
+  cam.position.set(tx,h,tz);cam.lookAt(tx,0,tz);
   r.render(scene,cam)}
  clouds(k)}
 frame();

@@ -5,7 +5,7 @@ Projet étudiant, workshop LISAA. Site non officiel, usage strictement pédagogi
 
 ## Lancer le site
 
-Ouvrir `index.html` dans un navigateur, ou servir le dossier :
+Servir le dossier avec un petit serveur local (obligatoire pour la map 3D) :
 
 ```
 python3 -m http.server 8000
@@ -16,7 +16,8 @@ puis aller sur http://localhost:8000.
 ## Structure
 
 - `index.html` : la page (HTML, CSS et JavaScript), 5 scènes
-- `js/` : GSAP 3.12.5 et ScrollTrigger
+- `js/` : GSAP 3.12.5 et ScrollTrigger ; `js/three/` : three.js 0.180 et Spark 2.4 (rendu des gaussian splats)
+- `assets/morden.sog` : gaussian splat de Morden (Londres), capture Polycam, scène 2
 - `img/` : visuels du dossier de presse (crédits en pied de page)
 - `PROPOSITION.md` : concept, DA, scènes, choix de rythme
 

@@ -311,7 +311,7 @@ const ROUTE=[
  ['Sound systems','Années 1980','Reggae, dub, hip-hop : il organise des soirées sound system dans des sous-sols de Kentish Town. De cette culture du remix, il tire une pratique décomplexée de la mode et du design.',null,'red','dub'],
  ['Camden, Covent Garden','Fin des années 1980','Il ouvre une boutique, confectionne des vêtements et s’initie seul à la photographie, au Polaroid. En 1989, il photographie le groupe London Posse.','hajjaj','orange'],
 ];
-$('#track').innerHTML=ROUTE.map(([t,y,p,img,c,mono])=>`<article class="panel" style="--c:var(--${c})"><div><p class="yr">${y}</p><h3>${t}</h3><p>${p}</p></div>${img?`<div class="pic"><img src="img/${img}.jpg" alt="${img==='larache'?'Vue de Larache vers 1960, avenue bordée de palmiers':'Hassan Hajjaj, appareil photo en main'}" loading="lazy"><span class="blk"></span></div>`:(mono==='map'?`<div class="pic map" id="mapBox"><canvas id="mapCv" aria-label="Vue 3D d'un quartier de Morden, Londres, qui se forme point par point"></canvas><span class="blk"></span><small>Morden, Londres. Capture 3D Polycam, 427 620 points</small></div>`:`<div class="mono">${mono}</div>`)}</article>`).join('');
+$('#track').innerHTML=ROUTE.map(([t,y,p,img,c,mono])=>`<article class="panel" style="--c:var(--${c})"><div><p class="yr">${y}</p><h3>${t}</h3><p>${p}</p></div>${img?`<div class="pic"><img src="img/${img}.jpg" alt="${img==='larache'?'Vue de Larache vers 1960, avenue bordée de palmiers':'Hassan Hajjaj, appareil photo en main'}" loading="lazy"><span class="blk"></span></div>`:(mono==='map'?`<div class="pic map" id="mapBox"><canvas id="mapCv" aria-label="Vue 3D d'un quartier de Morden, Londres, qui se forme point par point"></canvas><span class="blk"></span><small>Morden, Londres. Gaussian splat, capture Polycam</small></div>`:`<div class="mono">${mono}</div>`)}</article>`).join('');
 
 const STEPS=[
  ['Keziah Jones, 2011/1432','Une œuvre emblématique de la série My Rock Stars. Faites défiler : le portrait se démonte couche par couche. Les deux dates suivent le calendrier grégorien et le calendrier hégirien.'],
@@ -391,40 +391,31 @@ $$('.top nav a').forEach(a=>{const sec=$(a.getAttribute('href'));gsap.to(a.query
 }
 }
 </script>
-<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/","@sparkjsdev/spark":"./js/three/spark.module.min.js"}}</script>
 <script type="module">
-/* Scène 2 : la map de Morden (Londres) se forme point par point au scroll */
+/* Scène 2 : le gaussian splat de Morden (Londres). Au scroll, la caméra descend
+   de la vue satellite jusqu'au ras des toits pendant que la map apparaît. */
 import * as THREE from 'three';
-import {PLYLoader} from './js/three/PLYLoader.js';
+import {SparkRenderer,SplatMesh} from '@sparkjsdev/spark';
 const box=document.getElementById('mapBox'),cv=document.getElementById('mapCv');
 if(box&&cv){try{
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.01,100),grp=new THREE.Group();scene.add(grp);
-const PAL=[[3,66,206],[50,211,44],[45,227,149],[236,32,19],[23,188,240],[248,105,3],[253,214,14]].map(c=>c.map(v=>v/255));
-const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uP:{value:0},uS:{value:2}},
-vertexShader:`attribute vec3 color;attribute vec3 aScat;attribute vec3 aPal;attribute float aD;uniform float uP;uniform float uS;varying vec3 vC;
-void main(){float t=clamp((uP*1.35-aD*.35),0.,1.);t=t*t*(3.-2.*t);vec3 p=mix(aScat,position,t);vC=mix(aPal,color,smoothstep(.55,1.,t));
-vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uS*(2.4/-mv.z);}`,
-fragmentShader:`varying vec3 vC;void main(){vec2 c=gl_PointCoord-.5;if(dot(c,c)>.25)discard;gl_FragColor=vec4(vC,1.);}`});
-new PLYLoader().load('assets/morden.ply',g=>{
- const n=g.attributes.position.count,pos=g.attributes.position.array,sc=new Float32Array(n*3),pal=new Float32Array(n*3),d=new Float32Array(n);
- for(let i=0;i<n;i++){const k=i*3,c=PAL[(Math.random()*7)|0];
-  sc[k]=pos[k]*1.15+(Math.random()-.5)*.5;sc[k+1]=pos[k+1]*1.15+(Math.random()-.5)*.5;sc[k+2]=.4+Math.random()*1.1;
-  pal.set(c,k);d[i]=Math.random()}
- g.setAttribute('aScat',new THREE.BufferAttribute(sc,3));g.setAttribute('aPal',new THREE.BufferAttribute(pal,3));g.setAttribute('aD',new THREE.BufferAttribute(d,1));
- g.rotateX(-Math.PI/2);g.attributes.aScat.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2));
- grp.add(new THREE.Points(g,mat));loop();
-});
-function size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();mat.uniforms.uS.value=Math.max(1.5,h/260)*r.getPixelRatio()}
+const r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.01,50),grp=new THREE.Group();
+scene.add(new SparkRenderer({renderer:r}));scene.add(grp);
+const map=new SplatMesh({url:'assets/morden.sog'});
+map.quaternion.set(1,0,0,0); // capture Polycam : axe Y vers le bas
+map.opacity=0;grp.add(map);
+function size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(size);ro.observe(box);size();
-let t0=performance.now();
-function loop(){requestAnimationFrame(loop);const b=box.getBoundingClientRect();
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2,t0=performance.now();
+r.setAnimationLoop(()=>{const b=box.getBoundingClientRect();
  if(b.right<0||b.left>innerWidth||b.bottom<0||b.top>innerHeight)return;
- const L=box.closest('.panel').getBoundingClientRect().left,p=RM?1:Math.min(1,Math.max(0,(innerWidth*.85-L)/(innerWidth*.75)));
- mat.uniforms.uP.value=p;
- const ang=RM?0:(performance.now()-t0)*.00004;grp.rotation.y=ang;
- const tilt=1-p;cam.position.set(0,3.3+tilt*2.6,4.2*(1-tilt*.85)+.01);cam.lookAt(0,0,0);r.render(scene,cam)}
+ const L=box.closest('.panel').getBoundingClientRect().left,p=RM?1:Math.min(1,Math.max(0,(innerWidth*.9-L)/(innerWidth*.8))),e=ease(p);
+ map.opacity=Math.min(1,p*3);
+ grp.rotation.y=RM?0:-.5+e*.5+(performance.now()-t0)*.00002;
+ cam.position.set(0,2.6-e*1.8,.02+e*1.25);cam.lookAt(0,-.05*e,-.1*e);
+ r.render(scene,cam)});
 }catch(e){box.innerHTML='<div class="mono" style="height:100%">13</div>'}}
 </script>
 </body>

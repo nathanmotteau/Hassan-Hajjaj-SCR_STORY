@@ -442,7 +442,7 @@ function frame(){requestAnimationFrame(frame);const b=sec.getBoundingClientRect(
  capA.classList.toggle('on',p>.04&&p<.34);capB.classList.toggle('on',p>.7);src.textContent=inA?(hasA?SRC_A:'Image provisoire : Larache vers 1960'):SRC_B;
  flat.style.opacity=inA&&!hasA?1:0;
  if(ok){if(A)A.visible=inA;B.visible=!inA;
-  if(inA){const e=ease(clamp(p/.4));cam.position.set(Math.sin(t)*.2,1.6-e*.5+k*1.8,1.2-e*.3);cam.lookAt(0,0,0)}
+  if(inA){const e=ease(clamp(p/.4));cam.position.set(Math.sin(t)*.3,3.2-e*1.2+k*1.8,.3+e*1.2);cam.lookAt(0,0,0);A&&(A.rotation.y=.3-e*.3)}
   else{const e=ease(clamp((p-.6)/.4));cam.position.set(0,2.8+k*1.5-e*2,.02+e*1.3);cam.lookAt(0,-.05*e,-.1*e);B.rotation.y=-.4+e*.4+t*.6}
   r.render(scene,cam)}
  clouds(k)}

@@ -5,54 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hassan Hajjaj, My Rock Stars</title>
 <style>
-/* Scène principale : la scène Blender de Nathan (source/CADRE_3D.blend), rendue dans Cycles
-   avec sa caméra et sa lumière. Au scroll, la bonbonne tourne sur elle-même. Aucun autre élément.
-   img/scene/base.jpg = image entière ; img/scene/bonbonne/NNN.jpg = moitié gauche, une image tous les 7,5°. */
-html,body{margin:0;background:#e4e4e4}
+/* Scène principale : la scène Blender de Nathan (source/CADRE_3D.blend), en vraie 3D temps réel.
+   assets/scene.glb = export de la scène avec sa caméra ; la lumière des cadres est cuite dans Cycles
+   (source/cuisson.py), la bonbonne est éclairée en direct. Au scroll, la bonbonne tourne. Rien d'autre. */
+html,body{margin:0;background:#dcdcdc}
 body{height:500vh}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<canvas id="cv" role="img" aria-label="Deux cadres blancs vus de face ; dans celui de gauche, une bonbonne de gaz rouge qui tourne sur elle-même au défilement ; celui de droite est vide."></canvas>
-<script>
-{
-const N=48, W=1600, H=1200, CW=800;               // taille des rendus
-const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
-const base=load('img/scene/base.jpg');
-const frames=Array.from({length:N},(_,i)=>load(`img/scene/bonbonne/${String(i).padStart(3,'0')}.jpg`));
-let imgs=[], bg=null, shown=-1;
+<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
-function size(){
-  const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;shown=-1;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1;   // comme Blender (AgX, exposition 0)
+document.body.prepend(renderer.domElement);
+renderer.domElement.setAttribute('role','img');
+renderer.domElement.setAttribute('aria-label','Deux cadres blancs vus de face ; dans celui de gauche, une bonbonne de gaz rouge qui tourne sur elle-même au défilement ; celui de droite est vide.');
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0.05,0.05,0.05);
+RectAreaLightUniformsLib.init();
+// la lampe « Area » de Blender (5 W, 1,74 × 3,49 m)
+const area=new THREE.RectAreaLight(0xffffff,16,1.736,3.49);
+area.position.set(-1.8616,2.9054,0.0021);
+area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.0021+0.0707);
+scene.add(area);
+
+let cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), hfov=0;
+new GLTFLoader().load('assets/scene.glb',gl=>{
+  const root=gl.scene;scene.add(root);
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const m=o.material;
+    // cadres : lumière cuite dans Cycles (texture d'émission × intensité)
+    if(m.name.startsWith('BAKED')){
+      const map=m.emissiveMap;map.colorSpace=THREE.SRGBColorSpace;
+      const k=m.emissiveIntensity||1;
+      o.material=new THREE.MeshBasicMaterial({map,color:new THREE.Color(k,k,k)});
+    }
+  });
+  bottle=root.getObjectByName('defaultMaterial');q0=bottle.quaternion.clone();
+  // reflets de la bonbonne : ce que voit la bonbonne depuis sa niche
+  bottle.visible=false;root.updateMatrixWorld(true);
+  const c=new THREE.Vector3();new THREE.Box3().setFromObject(bottle).getCenter(c);
+  const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType});
+  const cc=new THREE.CubeCamera(.01,20,rt);cc.position.copy(c);scene.add(cc);cc.update(renderer,scene);
+  scene.environment=new THREE.PMREMGenerator(renderer).fromCubemap(rt.texture).texture;
+  scene.environmentIntensity=1.6;bottle.visible=true;
+  cam=gl.cameras[0];
+  hfov=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);   // champ horizontal de la caméra Blender
+  layout();
+});
+
+function layout(){
+  const w=innerWidth,h=innerHeight;renderer.setSize(w,h);
+  if(!cam)return;
+  cam.aspect=w/h;
+  // la largeur du cadrage Blender reste toujours visible
+  cam.fov=2*Math.atan(Math.tan(hfov/2)/cam.aspect)*180/Math.PI;
+  cam.updateProjectionMatrix();
 }
-// paysage : l'image remplit l'écran ; portrait : elle tient en entier
-function rect(){
-  const sw=cv.width, sh=cv.height, k=(sw/sh>=1?Math.max:Math.min)(sw/W,sh/H);
-  return [(sw-W*k)/2,(sh-H*k)/2,W*k,H*k];
-}
-function draw(f){
-  if(!bg)return;
-  const [x,y,w,h]=rect(), i=Math.floor(f)%N, j=(i+1)%N, t=f-Math.floor(f);
-  ctx.globalAlpha=1;ctx.drawImage(bg,x,y,w,h);
-  if(imgs[i]){ctx.drawImage(imgs[i],x,y,w*CW/W,h)}
-  if(t>.001&&imgs[j]){ctx.globalAlpha=t;ctx.drawImage(imgs[j],x,y,w*CW/W,h);ctx.globalAlpha=1}
-}
-let f=0;
-function loop(){
-  const max=document.documentElement.scrollHeight-innerHeight;
-  const target=(max>0?scrollY/max:0)*N;               // un tour complet sur toute la hauteur
-  f+=(target-f)*.15; if(Math.abs(target-f)<.002)f=target;
-  const key=Math.round(f*500);
-  if(key!==shown){shown=key;draw(Math.min(f,N-.0001))}
+addEventListener('resize',layout);layout();
+
+// scroll → rotation de la bonbonne autour de son axe (un tour sur toute la hauteur), avec un léger amorti
+let a=0;const q=new THREE.Quaternion();
+(function loop(){
   requestAnimationFrame(loop);
-}
-addEventListener('resize',size);size();
-base.then(b=>{bg=b;shown=-1});
-frames.forEach((p,i)=>p.then(im=>{imgs[i]=im;shown=-1}));
-loop();
-}
+  if(!cam)return;
+  const max=document.documentElement.scrollHeight-innerHeight;
+  const target=(max>0?scrollY/max:0)*Math.PI*2;
+  a+=(target-a)*.12;
+  bottle.quaternion.copy(q0).multiply(q.setFromAxisAngle(axis,a));
+  renderer.render(scene,cam);
+})();
 </script>
 </body>
 </html>

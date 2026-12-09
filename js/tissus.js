@@ -39,6 +39,9 @@ export class Tissu {
       frottement: 0.6,
       fronce: 0.8,              // la rangée du haut est resserrée (comme sur une tringle) : plis verticaux
       plis: 5,                  // nombre d'ondulations le long de la tringle
+      plisAmp: 0.03,            // profondeur de ces ondulations
+      basTendu: false,          // la rangée du bas est aussi tenue (le tissu passe dans une fente en bas)
+      mou: 0,                   // de combien la rangée du bas remonte (mou du tissu entre les deux fentes)
     }, o);
     const pos = mesh.geometry.attributes.position;
     this.n = pos.count;
@@ -46,15 +49,19 @@ export class Tissu {
     this.p = Float32Array.from(pos.array);
     this.q = Float32Array.from(pos.array);              // position précédente
     this.epingle = new Uint8Array(this.n);
-    for (let i = 0; i < this.nx; i++) this.epingle[i] = 1;   // rangée du haut
+    this._epingler();
     this.tringle = new THREE.Vector3();                 // où est accrochée la rangée du haut
-    // point d'accroche de chaque sommet du haut, relatif à la tringle
-    this.accroche = new Float32Array(this.nx * 3);
+    // point d'accroche de chaque sommet tenu (rangée du haut, et du bas si basTendu), relatif à la tringle
+    this.accroche = new Float32Array(this.n * 3);
+    const bas = this.n - this.nx;
     for (let i = 0; i < this.nx; i++) {
-      const u = i / (this.nx - 1);
-      this.accroche[i * 3] = this.repos[i * 3] * this.o.fronce;
-      this.accroche[i * 3 + 1] = this.repos[i * 3 + 1];
-      this.accroche[i * 3 + 2] = 0.03 * Math.sin(u * Math.PI * 2 * this.o.plis) + 0.03;
+      const u = i / (this.nx - 1), w = this.o.plisAmp * Math.sin(u * Math.PI * 2 * this.o.plis) + this.o.plisAmp;
+      for (const [s, dy] of [[0, 0], [bas, this.o.mou]]) {
+        const k = (s + i) * 3;
+        this.accroche[k] = this.repos[k] * this.o.fronce;
+        this.accroche[k + 1] = this.repos[k + 1] + dy;
+        this.accroche[k + 2] = w;
+      }
     }
     this.t = Math.random() * 100;
     this._contraintes();
@@ -85,8 +92,13 @@ export class Tissu {
       this.p[i * 3 + 1] = this.q[i * 3 + 1] = this.repos[i * 3 + 1] + y;
       this.p[i * 3 + 2] = this.q[i * 3 + 2] = this.repos[i * 3 + 2] + z;
     }
-    this.epingle.fill(0); this.epingle.fill(1, 0, this.nx);
+    this._epingler();
     this._ecrire();
+  }
+
+  _epingler() {
+    this.epingle.fill(0); this.epingle.fill(1, 0, this.nx);
+    if (this.o.basTendu) this.epingle.fill(1, this.n - this.nx);
   }
 
   lacher() { this.epingle.fill(0); }
@@ -167,6 +179,7 @@ export class Penderie {
       ouverture: Infinity,   // z de l'ouverture de la niche (le tissu reste derrière)
       demiLargeur: Infinity, // demi-largeur intérieure de la niche (parois)
       fronce: 0.8,           // resserrement de la rangée du haut (1 = tendu sur toute la largeur)
+      tissu: {},             // autres réglages passés à chaque Tissu (plis, plisAmp, basTendu, mou, vent...)
       duree: 1.4,            // secondes de la descente
       echelleTemps: 1,
     }, o);
@@ -178,7 +191,7 @@ export class Penderie {
     const loc = v => v / s;
     this.tissus = meshes.map(m => {
       const t = new Tissu(m, { zMin: loc(this.o.fond) + 0.004, sol: loc(this.o.sol), fronce: this.o.fronce,
-        zMax: loc(this.o.ouverture) - 0.01, xMin: -loc(this.o.demiLargeur) + 0.005, xMax: loc(this.o.demiLargeur) - 0.005 });
+        ...this.o.tissu, zMax: loc(this.o.ouverture) - 0.01, xMin: -loc(this.o.demiLargeur) + 0.005, xMax: loc(this.o.demiLargeur) - 0.005 });
       m.visible = false;
       this.groupe.add(m);
       return t;

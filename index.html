@@ -44,7 +44,7 @@ area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.00
 scene.add(area);
 
 let niche=null, penderie=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
-new GLTFLoader().load('assets/scene.glb?v=4',gl=>{
+new GLTFLoader().load('assets/scene.glb?v=5',gl=>{
   const root=gl.scene;scene.add(root);
   root.traverse(o=>{
     if(!o.isMesh)return;
@@ -80,11 +80,15 @@ new GLTFLoader().load('assets/scene.glb?v=4',gl=>{
   g.position.set((nd.min.x+nd.max.x)/2,nd.min.y,(nd.min.z+nd.max.z)/2);
   scene.add(g);
   chargerTissus(new GLTFLoader()).then(t=>{
-    // le tissu remplit toute la case : tendu sur toute la largeur juste derrière l'ouverture, assez long pour toucher
-    // le plancher ; il reste dans la niche (parois, fond, ouverture)
-    const D=Math.abs(sz.dot(new THREE.Vector3(0,0,1).applyQuaternion(cam.quaternion)));
-    penderie=new Penderie(t,{parent:g,largeur:Math.max(W,H/1.5)*1.03,fronce:.97,haut:H/2+.01,z:D-.06,fond:0,
-      ouverture:D-.01,demiLargeur:W/2,sol:-H/2+.004,depart:H*1.2,duree:1.5});
+    const an=renderer.capabilities.getMaxAnisotropy();            // trame nette même vue en biais
+    t.forEach(m=>['map','normalMap','roughnessMap','aoMap','sheenColorMap'].forEach(k=>{if(m.material[k])m.material[k].anisotropy=an}));
+    // le tissu remplit toute la case : il passe par la fente du plafond (accroche cachée dans le mur),
+    // pend juste derrière l'ouverture, froncé à la largeur de la case, et ressort par la fente du plancher ;
+    // lâché, il tombe par cette fente. Fentes : 6 cm, de z = ,446 à ,506 depuis le fond (source/cuisson_mur.py).
+    const L=(H+.2)/1.5;
+    penderie=new Penderie(t,{parent:g,largeur:L,fronce:(W-.03)/L,haut:H/2+.1,z:.476,fond:.447,ouverture:.511,
+      demiLargeur:W/2,sol:-Infinity,depart:H*1.3,duree:1.6,
+      tissu:{basTendu:true,mou:.06,plis:6,plisAmp:.02,vent:.15}});   // tenu aussi en bas (dans la fente) : il remplit la case sans se tordre
     penderie.aller(tissuIndex());
   });
 });

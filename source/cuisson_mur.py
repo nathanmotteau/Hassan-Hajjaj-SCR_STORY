@@ -15,6 +15,14 @@ cube=bpy.data.objects['Cube'];cube2=bpy.data.objects['Cube.001']
 for c in [cube,cube2]:
     sel(c)
     for m in list(c.modifiers):bpy.ops.object.modifier_apply(modifier=m.name)
+# case de droite : une fente dans le plafond et une dans le plancher, juste derrière l'ouverture,
+# par où le tissu passe (en haut) et tombe (en bas). Le haut de l'écran est -x dans Blender.
+for x0,x1 in [(-0.62,-0.40),(0.40,0.62)]:
+    bpy.ops.mesh.primitive_cube_add(size=1,location=((x0+x1)/2,0.31,0.795))
+    f=vl.objects.active;f.scale=(x1-x0,0.52,0.06)
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    sel(cube2);mod=cube2.modifiers.new('fente','BOOLEAN');mod.object=f;mod.operation='DIFFERENCE'
+    bpy.ops.object.modifier_apply(modifier='fente');bpy.data.objects.remove(f)
 ws=[cube.matrix_world@v.co for v in cube.data.vertices]+[cube2.matrix_world@v.co for v in cube2.data.vertices]
 top=max(v.z for v in ws);cx=sum(v.x for v in ws)/len(ws);cy=sum(v.y for v in ws)/len(ws)
 print('top',top,'center',cx,cy,flush=True)

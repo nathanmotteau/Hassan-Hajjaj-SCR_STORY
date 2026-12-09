@@ -4,241 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hassan Hajjaj, My Rock Stars</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Marcellus&display=swap" rel="stylesheet">
 <style>
-/* V2 brute, d'après la référence de Nathan : un bloc blanc percé de deux niches.
-   Niche de gauche : la bonbonne de gaz, qui sert de molette (immobile au repos).
-   Niche de droite : vide, le texte du chapitre s'y inscrit. Rien d'autre.
-   Bonbonne procédurale en attendant les modèles de Nathan : déposer assets/objet.glb la remplace. */
-:root{--ink:#111;--disp:"Sirca Display","Sirca Display Trial","Marcellus",serif;--txt:"LT Brewery","LTBrewery","Jost",system-ui,sans-serif}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#e9e8e4;color:var(--ink);font:15px/1.45 var(--txt)}
-canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-canvas.drag{cursor:grabbing}
-h1,h2{font-family:var(--disp);font-weight:400;margin:0;line-height:1}
-p{margin:0}
-.sheet{position:fixed;pointer-events:none;display:grid;container-type:size}
-.chap{grid-area:1/1;padding:6cqw;opacity:0;transition:opacity .5s;display:grid;gap:3cqh;align-content:center}
-.chap.on{opacity:1}
-.chap.on a{pointer-events:auto}
-.n{font-size:max(10px,3cqw);letter-spacing:.14em}
-.chap h2{font-size:10cqw}
-.chap h1{font-size:12.5cqw;line-height:.95}
-.chap p{font-size:max(11px,3.9cqw)}
-.chap img{width:62cqw;max-height:46cqh;object-fit:contain;object-position:left}
-.chap ul{list-style:none;margin:0;padding:0;font-size:max(11px,3.7cqw)}
-.chap li{display:flex;justify-content:space-between;border-bottom:1px solid rgba(0,0,0,.12);padding:.5cqh 0}
-.chap a{color:inherit}
-.ui{position:fixed;left:20px;right:20px;bottom:14px;display:flex;justify-content:space-between;align-items:end;gap:20px;font-size:11px;pointer-events:none;color:#666}
-.ui .idx{font-size:12px;letter-spacing:.14em;color:var(--ink)}
-.ui .legal{max-width:56ch;text-align:right}
-.hint{position:fixed;font-size:11px;letter-spacing:.14em;text-transform:uppercase;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .6s;white-space:nowrap;margin:0;color:#444}
-.hint.gone{opacity:0}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#load{position:fixed;inset:0;display:grid;place-items:center;font-size:12px;letter-spacing:.14em;background:#e9e8e4;transition:opacity .6s;z-index:9}
-#load.gone{opacity:0;pointer-events:none}
-@media (max-aspect-ratio:1/1){.ui{flex-direction:column;align-items:start;gap:4px}.ui .legal{text-align:left;font-size:10px}}
+/* Scène principale : la scène Blender de Nathan (source/CADRE_3D.blend), rendue dans Cycles
+   avec sa caméra et sa lumière. Au scroll, la bonbonne tourne sur elle-même. Aucun autre élément.
+   img/scene/base.jpg = image entière ; img/scene/bonbonne/NNN.jpg = moitié gauche, une image tous les 7,5°. */
+html,body{margin:0;background:#e4e4e4}
+body{height:500vh}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div id="load">CHARGEMENT</div>
+<canvas id="cv" role="img" aria-label="Deux cadres blancs vus de face ; dans celui de gauche, une bonbonne de gaz rouge qui tourne sur elle-même au défilement ; celui de droite est vide."></canvas>
+<script>
+{
+const N=48, W=1600, H=1200, CW=800;               // taille des rendus
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
+const base=load('img/scene/base.jpg');
+const frames=Array.from({length:N},(_,i)=>load(`img/scene/bonbonne/${String(i).padStart(3,'0')}.jpg`));
+let imgs=[], bg=null, shown=-1;
 
-<div class="sheet" id="sheet" aria-live="polite">
-  <section class="chap on" data-name="Accroche">
-    <p class="n">01 / 05</p>
-    <h1>Hassan Hajjaj<br>My Rock Stars</h1>
-    <p>Musée de la musique, Philharmonie de Paris. 22 septembre 2026 – 25 avril 2027.</p>
-  </section>
-  <section class="chap" data-name="Manifeste">
-    <p class="n">02 / 05</p>
-    <h2>Andy Wahloo</h2>
-    <p>Surnommé ainsi par son ami Rachid Taha. <em>Andi walou</em> : « je n'ai rien du tout ». Le pop art, version récupération : objets de consommation, logos détournés, de Larache à Londres.</p>
-  </section>
-  <section class="chap" data-name="Anatomie d'un portrait">
-    <p class="n">03 / 05</p>
-    <h2>Keziah Jones, 2011/1432</h2>
-    <img src="img/keziah.jpg" alt="Keziah Jones photographié par Hassan Hajjaj, sur fond rose, dans un cadre de boîtes bleues">
-    <p>Un cadre de boîtes de conserve, un textile tendu, des vêtements dessinés par Hajjaj.</p>
-  </section>
-  <section class="chap" data-name="Acid Arab">
-    <p class="n">04 / 05</p>
-    <h2>Acid Arab</h2>
-    <p>Le collectif signe la création sonore de l'exposition : sons traditionnels des cultures arabes, basses électroniques, pulsations gnawa.</p>
-  </section>
-  <section class="chap" data-name="Infos pratiques">
-    <p class="n">05 / 05</p>
-    <h2>Infos pratiques</h2>
-    <ul>
-      <li>Mardi – vendredi <span>12 h – 18 h</span></li>
-      <li>Samedi – dimanche <span>10 h – 18 h</span></li>
-      <li>Plein tarif <span>12 €</span></li>
-      <li>Moins de 26 ans <span>6 €</span></li>
-    </ul>
-    <p>221 av. Jean-Jaurès, Paris 19e. <a href="https://philharmoniedeparis.fr" target="_blank" rel="noopener">Réserver →</a></p>
-  </section>
-</div>
-
-<p class="hint" id="hint">Tournez la bonbonne</p>
-
-<div class="ui">
-  <span class="idx" id="idx">01 / 05</span>
-  <span class="legal">Projet étudiant LISAA, site non officiel, usage strictement pédagogique. Textes : dossier de presse, Philharmonie de Paris. Œuvre © Hassan Hajjaj. Création sonore : Acid Arab.</span>
-</div>
-<p class="sr">Faites glisser la bonbonne, utilisez la molette de la souris ou les flèches du clavier pour changer de chapitre.</p>
-
-<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/"}}</script>
-<script type="module">
-import * as THREE from 'three';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const chaps=$$('.chap'), N=chaps.length, STEP=Math.PI*2/N;
-
-/* ---------- rendu ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-document.body.prepend(renderer.domElement);
-const cv=renderer.domElement;cv.setAttribute('tabindex','0');cv.setAttribute('role','slider');
-cv.setAttribute('aria-label','Bonbonne-molette : faites-la tourner pour changer de chapitre');
-cv.setAttribute('aria-valuemin','1');cv.setAttribute('aria-valuemax',String(N));
-
-const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e8e4');
-const pm=new THREE.PMREMGenerator(renderer);
-scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=.35;
-const cam=new THREE.PerspectiveCamera(24,1,.1,100);
-
-/* ---------- le bloc blanc et ses deux niches ---------- */
-const W=1.0, H=1.4, D=.85, GAP=.24;          // ouverture, profondeur, montant central
-const white=new THREE.MeshStandardMaterial({color:'#efeeea',roughness:.92});
-// dégradé peint à l'intérieur : plus sombre vers le fond et vers le haut, comme une vraie niche
-function shade(dark){ // dark : côté sombre du dégradé dans le canvas (top, bottom, left, right)
-  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
-  const [x0,y0,x1,y1]={top:[0,0,0,256],bottom:[0,256,0,0],left:[0,0,256,0],right:[256,0,0,0]}[dark];
-  const g=x.createLinearGradient(x0,y0,x1,y1);
-  g.addColorStop(0,'#9a9893');g.addColorStop(.5,'#d3d1cc');g.addColorStop(1,'#efeeea');
-  x.fillStyle=g;x.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+function size(){
+  const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;shown=-1;
 }
-const M=d=>new THREE.MeshStandardMaterial({map:shade(d),roughness:.95});
-const backMat=M('top'), leftMat=M('right'), rightMat=M('left'), ceilMat=M('bottom');
-const block=new THREE.Group();scene.add(block);
-let niches=[];
-function buildBlock(stacked){
-  block.clear();niches=[];
-  const cx=stacked?[0,0]:[-(W+GAP)/2,(W+GAP)/2], cy=stacked?[(H+GAP)/2,-(H+GAP)/2]:[0,0];
-  // façade percée
-  const s=new THREE.Shape();s.moveTo(-20,-20);s.lineTo(20,-20);s.lineTo(20,20);s.lineTo(-20,20);
-  for(let i=0;i<2;i++){const h=new THREE.Path(),x=cx[i],y=cy[i];h.moveTo(x-W/2,y-H/2);h.lineTo(x-W/2,y+H/2);h.lineTo(x+W/2,y+H/2);h.lineTo(x+W/2,y-H/2);s.holes.push(h)}
-  const face=new THREE.Mesh(new THREE.ShapeGeometry(s),white);face.receiveShadow=true;block.add(face);
-  for(let i=0;i<2;i++){
-    const g=new THREE.Group();g.position.set(cx[i],cy[i],0);block.add(g);
-    const pl=(w,h,mat,pos,rot)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(...pos);m.rotation.set(...rot);m.receiveShadow=m.castShadow=true;g.add(m);return m};
-    pl(W,H,backMat,[0,0,-D],[0,0,0]);
-    pl(D,H,leftMat,[-W/2,0,-D/2],[0,Math.PI/2,0]);
-    pl(D,H,rightMat,[W/2,0,-D/2],[0,-Math.PI/2,0]);
-    pl(W,D,ceilMat,[0,H/2,-D/2],[Math.PI/2,0,0]);
-    pl(W,D,white,[0,-H/2,-D/2],[-Math.PI/2,0,0]);
-    // petit chanfrein lumineux sur le bord avant
-    niches.push(g);
-  }
-  niches[0].add(pivot);pivot.position.set(0,-H/2,-D*.5);
+// paysage : l'image remplit l'écran ; portrait : elle tient en entier
+function rect(){
+  const sw=cv.width, sh=cv.height, k=(sw/sh>=1?Math.max:Math.min)(sw/W,sh/H);
+  return [(sw-W*k)/2,(sh-H*k)/2,W*k,H*k];
 }
-
-/* ---------- lumière : une source haute devant, douce, qui creuse l'intérieur ---------- */
-const key=new THREE.DirectionalLight('#fff6ea',2.2);key.position.set(-1.6,3.2,4.5);key.castShadow=true;
-key.shadow.mapSize.set(2048,2048);key.shadow.radius=8;key.shadow.bias=-.0005;key.shadow.normalBias=.02;
-Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:15});scene.add(key);
-scene.add(new THREE.HemisphereLight('#ffffff','#cfcac2',.75));
-
-/* ---------- la bonbonne (provisoire) ---------- */
-const pivot=new THREE.Group();
-function bottle(){
-  const g=new THREE.Group();
-  const paint=new THREE.MeshPhysicalMaterial({color:'#0b3fc4',roughness:.22,metalness:.35,clearcoat:1,clearcoatRoughness:.08});
-  const R=.33,Y0=.02,Y1=.62,YD=.88,RC=.19,YT=1.0;
-  const p=[new THREE.Vector2(0,Y0),new THREE.Vector2(R-.03,Y0),new THREE.Vector2(R,Y0+.03),new THREE.Vector2(R,Y1)];
-  for(let i=1;i<=14;i++){const a=i/14*Math.PI/2;p.push(new THREE.Vector2(RC+(R-RC)*Math.cos(a),Y1+(YD-Y1)*Math.sin(a)))}
-  p.push(new THREE.Vector2(RC+.015,YD+.005));p.push(new THREE.Vector2(RC+.015,YD+.03));
-  for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;p.push(new THREE.Vector2((RC+.015)*Math.cos(a),YD+.03+(YT-YD-.03)*Math.sin(a)))}
-  g.add(new THREE.Mesh(new THREE.LatheGeometry(p,128),paint));
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(R+.004,.009,10,128),paint);ring.rotation.x=Math.PI/2;ring.position.y=Y1;g.add(ring);
-  // marque inventée, façon logo détourné (sert aussi à voir la rotation)
-  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
-  const arc=(col,a0,a1)=>{x.strokeStyle=col;x.lineWidth=34;x.lineCap='round';x.beginPath();x.arc(256,190,110,a0,a1);x.stroke()};
-  arc('#32d32c',-2.6,-.6);arc('#ec2013',-.3,1.3);arc('#fdd60e',1.6,3.2);
-  x.fillStyle='#fff';x.textAlign='center';x.font='500 54px Jost, sans-serif';x.fillText('ROCK STARS',256,400);
-  x.font='30px Jost, sans-serif';x.fillText('HAJJAJ · 13 KG',256,446);
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const logo=new THREE.Mesh(new THREE.CylinderGeometry(R+.002,R+.002,.4,64,1,true,-.66,1.32),new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.3}));
-  logo.position.y=.33;g.add(logo);g.userData.redraw=()=>{x.clearRect(0,0,512,512);arc('#32d32c',-2.6,-.6);arc('#ec2013',-.3,1.3);arc('#fdd60e',1.6,3.2);x.fillStyle='#fff';x.font='500 54px Jost, sans-serif';x.fillText('ROCK STARS',256,400);x.font='30px Jost, sans-serif';x.fillText('HAJJAJ · 13 KG',256,446);tex.needsUpdate=true};
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  return g;
+function draw(f){
+  if(!bg)return;
+  const [x,y,w,h]=rect(), i=Math.floor(f)%N, j=(i+1)%N, t=f-Math.floor(f);
+  ctx.globalAlpha=1;ctx.drawImage(bg,x,y,w,h);
+  if(imgs[i]){ctx.drawImage(imgs[i],x,y,w*CW/W,h)}
+  if(t>.001&&imgs[j]){ctx.globalAlpha=t;ctx.drawImage(imgs[j],x,y,w*CW/W,h);ctx.globalAlpha=1}
 }
-let obj=bottle();pivot.add(obj);
-new GLTFLoader().load('assets/objet.glb',gl=>{
-  const m=gl.scene;const b=new THREE.Box3().setFromObject(m),s=new THREE.Vector3();b.getSize(s);
-  m.scale.setScalar(Math.min(1.06/s.y,.76/Math.max(s.x,s.z)));b.setFromObject(m);const c=new THREE.Vector3();b.getCenter(c);
-  m.position.set(-c.x,-b.min.y,-c.z);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
-  pivot.remove(obj);obj=m;pivot.add(obj);
-},undefined,()=>{});
-
-/* ---------- cadrage : les deux niches remplissent l'écran ---------- */
-const sheet=$('#sheet'), hint=$('#hint');let stacked=null;
-function layout(){
-  const w=innerWidth,h=innerHeight,asp=w/h;renderer.setSize(w,h);cam.aspect=asp;
-  const st=asp<.9;if(st!==stacked){stacked=st;buildBlock(st)}
-  const bw=(st?W:W*2+GAP)+.5, bh=(st?H*2+GAP:H)+.5;   // ce qu'il faut voir, avec un peu de blanc autour
-  const vf=THREE.MathUtils.degToRad(cam.fov);
-  const d=Math.max(bh/2/Math.tan(vf/2),bw/2/(Math.tan(vf/2)*asp));
-  cam.position.set(0,0,d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();scene.updateMatrixWorld(true);
-  // le texte se pose sur le fond de la niche de droite
-  const proj=(v)=>{v.project(cam);return[(v.x+1)/2*w,(1-v.y)/2*h]};
-  const n=niches[1];const a=proj(n.localToWorld(new THREE.Vector3(-W/2,H/2,-D))),b=proj(n.localToWorld(new THREE.Vector3(W/2,-H/2,-D)));
-  const a2=proj(n.localToWorld(new THREE.Vector3(-W/2,H/2,0))),b2=proj(n.localToWorld(new THREE.Vector3(W/2,-H/2,0)));
-  // entre le fond et l'ouverture, pour que le texte respire
-  const k=.85,L=a[0]*k+a2[0]*(1-k),T=a[1]*k+a2[1]*(1-k),R=b[0]*k+b2[0]*(1-k),B=b[1]*k+b2[1]*(1-k);
-  Object.assign(sheet.style,{left:L+'px',top:T+'px',width:(R-L)+'px',height:(B-T)+'px'});
-  const t=proj(niches[0].localToWorld(new THREE.Vector3(0,H/2-.12,0)));
-  Object.assign(hint.style,{left:t[0]+'px',top:t[1]+'px'});
-}
-addEventListener('resize',layout);
-
-/* ---------- la molette ---------- */
-let ang=0, vel=0, cur=-1, tween=null, aim=0;
-function show(k){
-  k=((k%N)+N)%N;if(k===cur)return;cur=k;
-  chaps.forEach((c,i)=>c.classList.toggle('on',i===k));
-  $('#idx').textContent=`0${k+1} / 0${N}`;
-  cv.setAttribute('aria-valuenow',k+1);cv.setAttribute('aria-valuetext',chaps[k].dataset.name);
-}
-const setAng=a=>{ang=a;pivot.rotation.y=ang;show(Math.round(ang/STEP))};
-function tweenTo(t,ms){
-  aim=t;const a0=ang,t0=performance.now();ms=RM?0:ms;
-  tween=()=>{const u=ms?Math.min(1,(performance.now()-t0)/ms):1;const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;setAng(a0+(t-a0)*e);if(u>=1)tween=null};
-}
-const snap=()=>tweenTo(Math.round(ang/STEP)*STEP,450);
-const turn=d=>{const base=tween?aim:Math.round(ang/STEP)*STEP;tweenTo(base+d*STEP,700);hint.classList.add('gone')};
-
-let drag=false,lx=0,lt=0;
-cv.addEventListener('pointerdown',e=>{drag=true;cv.setPointerCapture(e.pointerId);cv.classList.add('drag');lx=e.clientX;lt=performance.now();vel=0;tween=null;hint.classList.add('gone')});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const d=(e.clientX-lx)*.009,now=performance.now();vel=d/Math.max(1,now-lt)*16;lx=e.clientX;lt=now;setAng(ang+d)});
-const up=()=>{if(!drag)return;drag=false;cv.classList.remove('drag');if(RM||Math.abs(vel)<.01){vel=0;snap()}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-let wa=0,wt;addEventListener('wheel',e=>{wa+=e.deltaY;clearTimeout(wt);if(Math.abs(wa)>=60){turn(Math.sign(wa));wa=0}wt=setTimeout(()=>wa=0,200)},{passive:true});
-addEventListener('keydown',e=>{const m={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(m){e.preventDefault();turn(m)}});
-
-/* ---------- boucle : rien ne bouge tant qu'on ne touche pas la bonbonne ---------- */
+let f=0;
 function loop(){
-  if(!drag&&!tween&&vel){vel*=.94;setAng(ang+vel);if(Math.abs(vel)<=.004){vel=0;snap()}}
-  if(tween)tween();
-  renderer.render(scene,cam);requestAnimationFrame(loop);
+  const max=document.documentElement.scrollHeight-innerHeight;
+  const target=(max>0?scrollY/max:0)*N;               // un tour complet sur toute la hauteur
+  f+=(target-f)*.15; if(Math.abs(target-f)<.002)f=target;
+  const key=Math.round(f*500);
+  if(key!==shown){shown=key;draw(Math.min(f,N-.0001))}
+  requestAnimationFrame(loop);
 }
-layout();show(0);loop();
-document.fonts.ready.then(()=>{obj.userData.redraw?.();$('#load').classList.add('gone')});
+addEventListener('resize',size);size();
+base.then(b=>{bg=b;shown=-1});
+frames.forEach((p,i)=>p.then(im=>{imgs[i]=im;shown=-1}));
+loop();
+}
 </script>
 </body>
 </html>

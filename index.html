@@ -171,13 +171,17 @@ function stepSparks(dt){
 const DIST=.9;                                                          // distance caméra → tissu (le mur est à 1,25)
 function lancerRideau(){
   const {g,t}=rideau, hv=DIST*Math.tan(cam.fov*Math.PI/360), hw=hv*cam.aspect;
-  const s=Math.max(2.2*hw,1.45*hv);                                     // tissu modélisé 1 × 1,5 : couvre toute la largeur et la hauteur
-  g.quaternion.copy(cam.quaternion);g.scale.setScalar(s);
+  // le tissu a exactement la taille de l'écran ; le motif garde ses proportions (on n'en montre qu'une partie)
+  const sx=2*hw*1.04, sy=2*hv*1.3/1.5;                                 // tissu modélisé 1 × 1,5 (un peu plus haut que l'écran pour le couvrir en entier un instant)
+  g.quaternion.copy(cam.quaternion);g.scale.set(sx,sy,sx);
+  const f=sy/sx, rx=f>1?1/f:1, ry=f>1?1:f;
+  ['map','normalMap','roughnessMap','metalnessMap','aoMap'].forEach(k=>{const tx=t.mesh.material[k];if(!tx)return;
+    tx.repeat.set(rx,ry);tx.offset.set((1-rx)/2,(1-ry)/2);});
   g.position.copy(cam.position).addScaledVector(new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),DIST);
   g.updateMatrixWorld(true);
-  t.o.zMin=-.12/s;t.o.zMax=.12/s;                                       // reste dans une tranche de 24 cm, loin de la bonbonne et de la caméra
-  t.poser(0,hv/s+1.52,0);t.lacher();t.mesh.visible=true;
-  Object.assign(rideau,{actif:true,bord:hv/s,vers:1-montre,change:false});
+  t.o.zMin=-.12/sx;t.o.zMax=.12/sx;                                     // reste dans une tranche de 24 cm, loin de la bonbonne et de la caméra
+  t.poser(0,hv/sy+1.52,0);t.lacher();t.mesh.visible=true;
+  Object.assign(rideau,{actif:true,bord:hv/sy,vers:1-montre,change:false});
 }
 function stepRideau(dt,p){
   if(!rideau)return;

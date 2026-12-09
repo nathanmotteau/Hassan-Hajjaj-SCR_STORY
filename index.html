@@ -43,39 +43,16 @@ area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.00
 scene.add(area);
 
 let niche=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
-// le mur : même blanc pur partout, pour que les cadres soient incrustés dans le fond
-const WALL=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
-// la face avant du cadre (tournée vers la caméra, au niveau le plus haut) passe dans le blanc du mur ;
-// l'intérieur de la niche garde sa lumière cuite
-function incruste(o){
-  const g=o.geometry, pos=g.attributes.position, idx=g.index?g.index.array:[...Array(pos.count).keys()];
-  const v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()], n=new THREE.Vector3(), e1=new THREE.Vector3(), e2=new THREE.Vector3();
-  let top=-Infinity;const P=i=>new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
-  for(let i=0;i<pos.count;i++)top=Math.max(top,P(i).y);
-  const rest=[],front=[];
-  for(let t=0;t<idx.length;t+=3){
-    for(let k=0;k<3;k++)v[k].copy(P(idx[t+k]));
-    n.crossVectors(e1.subVectors(v[1],v[0]),e2.subVectors(v[2],v[0])).normalize();
-    const isFront=Math.abs(n.y)>.98&&v.every(p=>p.y>top-.002);
-    (isFront?front:rest).push(idx[t],idx[t+1],idx[t+2]);
-  }
-  g.setIndex([...rest,...front]);g.clearGroups();g.addGroup(0,rest.length,0);g.addGroup(rest.length,front.length,1);
-  o.material=[o.material,WALL];
-}
 new GLTFLoader().load('assets/scene.glb',gl=>{
   const root=gl.scene;scene.add(root);
-  root.updateMatrixWorld(true);
   root.traverse(o=>{
     if(!o.isMesh)return;
     const m=o.material;
-    // cadres : lumière cuite dans Cycles (texture d'émission × intensité)
+    // cadre et mur : lumière cuite dans Cycles, ensemble (texture d'émission × intensité)
     if(m.name.startsWith('BAKED')){
       const map=m.emissiveMap;map.colorSpace=THREE.SRGBColorSpace;
-      const k=(m.emissiveIntensity||1)*FRAME;            // FRAME : réglage de la lumière des cadres
+      const k=(m.emissiveIntensity||1)*FRAME;            // FRAME : réglage de la lumière du mur et de la niche
       o.material=new THREE.MeshBasicMaterial({map,color:new THREE.Color(k,k,k)});
-      // case de droite : blanc pur, sans ombre, pour y poser les infos plus tard
-      if(m.name==='BAKED_Cube001')o.material=WALL;
-      else incruste(o);
     }
   });
   bottle=root.getObjectByName('defaultMaterial');q0=bottle.quaternion.clone();
@@ -87,44 +64,34 @@ new GLTFLoader().load('assets/scene.glb',gl=>{
   scene.environment=new THREE.PMREMGenerator(renderer).fromCubemap(rt.texture).texture;
   scene.environmentIntensity=FILL;bottle.visible=true;
   cam=gl.cameras[0];
-  // les deux cadres (celui de gauche emporte la bonbonne), pour les empiler sur écran vertical
-  const L=[root.getObjectByName('Empty'),root.getObjectByName('Sketchfab_model')], R=[root.getObjectByName('Empty002')];
-  const fL=new THREE.Box3().setFromObject(root.getObjectByName('Cube')), fR=new THREE.Box3().setFromObject(root.getObjectByName('Cube001'));
-  const right=new THREE.Vector3(1,0,0).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
-  const up=new THREE.Vector3(0,1,0).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
-  parts={L,R,fL,fR,right,up,home:[...L,...R].map(o=>o.position.clone()),cam0:cam.position.clone()};
+  const fL=new THREE.Box3().setFromObject(root.getObjectByName('Cube'));
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion);
+  // la zone de l'ancienne case de droite (place des infos), symétrique de la niche par rapport à l'axe de la caméra
+  const off=right.clone().multiplyScalar(-2*fL.getCenter(new THREE.Vector3()).sub(cam.position).dot(right));
+  parts={fL,fR:fL.clone().translate(off),right,cam0:cam.position.clone()};
   layout();
 });
 
-const ext=(b,v)=>{const sz=new THREE.Vector3();b.getSize(sz);return Math.abs(sz.x*v.x)+Math.abs(sz.y*v.y)+Math.abs(sz.z*v.z)};
 function layout(){
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h);
   if(!cam)return;
-  const asp=w/h, stacked=asp<.8;
-  const {L,R,fL,fR,right,up,home,cam0}=parts;
-  // empilés, les cadres sont loin de l'axe : on recule la caméra (et on resserre l'objectif) pour éviter la déformation
-  cam.position.copy(cam0);if(stacked){const f=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);cam.position.addScaledVector(f,-cam0.y*1.6)}
-  [...L,...R].forEach((o,i)=>o.position.copy(home[i]));
-  const cL=fL.getCenter(new THREE.Vector3()), cR=fR.getCenter(new THREE.Vector3());
-  let boxes=[fL.clone(),fR.clone()];
-  if(stacked){
-    // écran vertical : le cadre de gauche passe au-dessus, celui de droite en dessous, même écart
-    const mid=cL.clone().add(cR).multiplyScalar(.5);
-    const gap=Math.abs(cR.clone().sub(cL).dot(right))-ext(fL,right)/2-ext(fR,right)/2;
-    const tL=mid.clone().addScaledVector(up,ext(fL,up)/2+gap/2), tR=mid.clone().addScaledVector(up,-ext(fR,up)/2-gap/2);
-    const dL=tL.sub(cL), dR=tR.sub(cR);
-    L.forEach(o=>o.position.add(o.parent.worldToLocal(o.getWorldPosition(new THREE.Vector3()).add(dL)).sub(o.position)));
-    R.forEach(o=>o.position.add(o.parent.worldToLocal(o.getWorldPosition(new THREE.Vector3()).add(dR)).sub(o.position)));
-    boxes=[fL.clone().translate(dL),fR.clone().translate(dR)];
+  const asp=w/h, portrait=asp<.8;
+  const {fL,fR,right,cam0}=parts;
+  cam.position.copy(cam0);
+  let boxes=[fL,fR];
+  if(portrait){
+    // écran vertical : la caméra se place au-dessus de la niche (le mur continue tout autour)
+    const d=fL.getCenter(new THREE.Vector3()).sub(cam0).dot(right);
+    cam.position.addScaledVector(right,d);boxes=[fL];
   }
-  niche=boxes[0];
-  // cadrage : tout le contenu tient dans l'écran, avec la même petite marge que dans Blender
+  niche=fL;
+  // cadrage : le contenu tient dans l'écran, avec la même petite marge que dans Blender
   cam.updateMatrixWorld();const inv=cam.matrixWorldInverse;let tx=0,ty=0;
   boxes.forEach(b=>{for(let i=0;i<8;i++){
     const p=new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(inv);
     tx=Math.max(tx,Math.abs(p.x/p.z));ty=Math.max(ty,Math.abs(p.y/p.z));
   }});
-  const m=1.04;cam.aspect=asp;
+  const m=portrait?1.12:1.04;cam.aspect=asp;
   cam.fov=2*Math.atan(Math.max(ty*m,tx*m/asp))*180/Math.PI;
   cam.updateProjectionMatrix();
 }

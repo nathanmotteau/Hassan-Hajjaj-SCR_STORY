@@ -10,10 +10,15 @@
    (source/cuisson.py), la bonbonne est éclairée en direct. Au scroll, la bonbonne tourne et frotte : des étincelles jaillissent, plus nombreuses quand elle tourne vite. */
 html,body{margin:0;background:#cccccc}
 body{height:500vh}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;filter:contrast(1.18) saturate(1.06)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;filter:contrast(1.18) saturate(1.06) blur(.35px)}
+/* rendu photo : grain d'image et léger vignettage d'objectif, au-dessus de la 3D */
+.photo{position:fixed;inset:0;pointer-events:none}
+#grain{opacity:.11;mix-blend-mode:overlay;background-size:220px 220px}
+.vign{background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 58%,rgba(0,0,0,.1) 100%)}
 </style>
 </head>
 <body>
+<div class="photo vign" aria-hidden="true"></div><div class="photo" id="grain" aria-hidden="true"></div>
 <script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -48,6 +53,8 @@ new GLTFLoader().load('assets/scene.glb',gl=>{
       const map=m.emissiveMap;map.colorSpace=THREE.SRGBColorSpace;
       const k=(m.emissiveIntensity||1)*FRAME;            // FRAME : réglage de la lumière des cadres
       o.material=new THREE.MeshBasicMaterial({map,color:new THREE.Color(k,k,k)});
+      // case de droite : blanc pur, sans ombre, pour y poser les infos plus tard
+      if(m.name==='BAKED_Cube001')o.material=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
     }
   });
   bottle=root.getObjectByName('defaultMaterial');q0=bottle.quaternion.clone();
@@ -105,7 +112,7 @@ addEventListener('resize',layout);layout();
 /* ---------- étincelles : la bonbonne frotte contre le fond du cadre ----------
    Elles jaillissent de la ligne de contact, de part et d'autre, dans le sens de la rotation.
    Plus la bonbonne tourne vite, plus il y en a (et plus elles partent vite). */
-const MAXS=900, sp=[], segPos=new Float32Array(MAXS*6), segCol=new Float32Array(MAXS*8);
+const MAXS=260, sp=[], segPos=new Float32Array(MAXS*6), segCol=new Float32Array(MAXS*8);
 const sGeo=new THREE.BufferGeometry();
 sGeo.setAttribute('position',new THREE.BufferAttribute(segPos,3).setUsage(THREE.DynamicDrawUsage));
 sGeo.setAttribute('color',new THREE.BufferAttribute(segCol,4).setUsage(THREE.DynamicDrawUsage));
@@ -127,7 +134,7 @@ function emit(n,omega){
     const speed=rnd(.6,1.6)+Math.min(Math.abs(omega)*25,3);
     const v=side.clone().multiplyScalar(sd*dir*speed*.5).addScaledVector(down,-rnd(1.2,2.6)-speed*.6).addScaledVector(axisW,rnd(-.7,.7));
     p.addScaledVector(side,sd*rad*1.0);
-    sp.push({p,v,life:0,max:rnd(.25,.7)});
+    sp.push({p,v,life:0,max:rnd(.15,.45)});
   }
 }
 // intérieur de la niche : les étincelles rebondissent sur les parois et le fond
@@ -145,7 +152,7 @@ function stepSparks(dt){
   }
   for(const s of sp){
     const heat=1-s.life/s.max;
-    tmp.copy(s.p).addScaledVector(s.v,-.04);                           // traînée
+    tmp.copy(s.p).addScaledVector(s.v,-.03);                           // traînée
     segPos.set([s.p.x,s.p.y,s.p.z,tmp.x,tmp.y,tmp.z],k*6);
     // jaune vif → orange → rouge sombre, puis s'éteint
     const r=1, g=.25+.7*heat*heat, b=.05+.35*heat*heat*heat, al=Math.min(1,heat*1.6);
@@ -153,6 +160,12 @@ function stepSparks(dt){
   }
   sGeo.setDrawRange(0,k*2);sGeo.attributes.position.needsUpdate=true;sGeo.attributes.color.needsUpdate=true;
 }
+
+// grain : une petite texture de bruit, renouvelée régulièrement, comme le grain d'une photo
+{const g=document.createElement('canvas');g.width=g.height=128;const x=g.getContext('2d'),im=x.createImageData(128,128),el=document.getElementById('grain');
+ const tick=()=>{for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}
+   x.putImageData(im,0,0);el.style.backgroundImage=`url(${g.toDataURL()})`};
+ tick();setInterval(tick,83);}
 
 // scroll → rotation de la bonbonne autour de son axe (un tour sur toute la hauteur), avec un léger amorti
 let a=0, last=performance.now(), acc=0;const q=new THREE.Quaternion();
@@ -166,8 +179,8 @@ let a=0, last=performance.now(), acc=0;const q=new THREE.Quaternion();
   bottle.quaternion.copy(q0).multiply(q.setFromAxisAngle(axis,a));
   bottle.updateMatrixWorld();
   const omega=a-prev;                                                   // vitesse de rotation (rad par image)
-  acc+=Math.abs(omega)*900;                                             // nombre d'étincelles proportionnel à la vitesse
-  const n=Math.floor(acc);acc-=n;if(n)emit(Math.min(n,120),omega);
+  acc+=Math.abs(omega)*160;                                             // nombre d'étincelles proportionnel à la vitesse
+  const n=Math.floor(acc);acc-=n;if(n)emit(Math.min(n,18),omega);
   stepSparks(dt);
   renderer.render(scene,cam);
 })();

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tissus 3D, essai</title>
+<style>
+/* Page d'essai des tissus 3D (assets/tissus/*.glb + js/tissus.js), à part du site.
+   Une niche blanche ; chaque paragraphe fait descendre un tissu, le précédent tombe. */
+html,body{margin:0;background:#fff;font:15px/1.5 system-ui,sans-serif;color:#222}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.p{height:100vh;display:flex;align-items:center;padding-left:6vw;position:relative;pointer-events:none}
+.p span{background:rgba(255,255,255,.85);padding:.6em 1em;max-width:22em}
+#ctrl{position:fixed;left:12px;bottom:12px;display:flex;gap:6px;z-index:2}
+#ctrl button{font:inherit;padding:.4em .8em;border:1px solid #ccc;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="ctrl"><button id="avant">Tissu suivant</button><button id="sol">Avec plancher : oui</button></div>
+<div class="p"><span>1. Natte bleue et crème</span></div>
+<div class="p"><span>2. Natte noire aux papillons</span></div>
+<div class="p"><span>3. Natte rose</span></div>
+<div class="p"><span>4. Coton fleuri</span></div>
+<script type="importmap">{"imports":{"three":"./js/three/three.module.min.js","three/addons/":"./js/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {chargerTissus, Penderie} from './js/tissus.js';
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.3;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xffffff);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.7;
+const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+cam.position.set(0.25, 0, 4.4); cam.lookAt(0.25, 0, 0);
+
+// niche blanche : 1,3 x 1,8, profondeur 0,45
+const NW = 1.3, NH = 1.8, ND = 0.45;
+const blanc = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.9});
+const niche = new THREE.Group(); niche.position.x = 0.55; scene.add(niche);
+const plaque = (w, h, x, y, z, ry = 0, rx = 0) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), blanc);
+  m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; niche.add(m); return m;
+};
+plaque(NW, NH, 0, 0, 0);                                   // fond
+plaque(ND, NH, -NW / 2, 0, ND / 2, Math.PI / 2);           // côtés
+plaque(ND, NH, NW / 2, 0, ND / 2, -Math.PI / 2);
+plaque(NW, ND, 0, NH / 2, ND / 2, 0, Math.PI / 2);         // dessus
+plaque(NW, ND, 0, -NH / 2, ND / 2, 0, -Math.PI / 2);       // plancher
+// mur autour de la niche
+const mur = new THREE.Shape([[-6, -6], [6, -6], [6, 6], [-6, 6]].map(p => new THREE.Vector2(...p)));
+mur.holes.push(new THREE.Path([[-NW / 2, -NH / 2], [-NW / 2, NH / 2], [NW / 2, NH / 2], [NW / 2, -NH / 2]].map(p => new THREE.Vector2(...p))));
+const facade = new THREE.Mesh(new THREE.ShapeGeometry(mur), blanc); facade.position.z = ND; facade.receiveShadow = true; niche.add(facade);
+
+const soleil = new THREE.DirectionalLight(0xfff6ea, 2.4);
+soleil.position.set(-1.2, 2.2, 3); soleil.target = niche;
+soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.radius = 6; soleil.shadow.blurSamples = 16;
+Object.assign(soleil.shadow.camera, {left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 8});
+soleil.shadow.bias = -0.0005;
+niche.add(soleil);
+
+const tissus = await chargerTissus(new GLTFLoader());
+let avecSol = true;
+let p;
+function monter() {
+  if (p) niche.remove(p.groupe);
+  p = new Penderie(tissus, {parent: niche, largeur: 0.98, haut: NH / 2 - 0.02, z: 0.05, fond: 0,
+                            sol: avecSol ? -NH / 2 + 0.01 : -Infinity, depart: 1.9, duree: 1.5});
+  p.aller(0);
+}
+monter();
+
+// un paragraphe = un tissu
+const paras = [...document.querySelectorAll('.p')];
+addEventListener('scroll', () => {
+  const i = Math.min(paras.length - 1, Math.round(scrollY / innerHeight));
+  p.aller(i);
+}, {passive: true});
+avant.onclick = () => p.suivant();
+sol.onclick = () => { avecSol = !avecSol; sol.textContent = 'Avec plancher : ' + (avecSol ? 'oui' : 'non'); monter(); };
+
+function taille() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h;
+  cam.position.x = cam.aspect > 1 ? 0.25 : 0.55; cam.position.z = cam.aspect > 1 ? 4.4 : 6.2;
+  cam.lookAt(cam.position.x, 0, 0); cam.updateProjectionMatrix();
+}
+addEventListener('resize', taille); taille();
+const horloge = new THREE.Clock();
+renderer.setAnimationLoop(() => { p.update(horloge.getDelta()); renderer.render(scene, cam); });
+window.__penderie = () => p;
+</script>
+</body>
+</html>

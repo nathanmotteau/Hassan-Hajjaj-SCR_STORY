@@ -81,8 +81,13 @@ new GLTFLoader().load('assets/scene.glb?v=6',gl=>{
   chargerTissus(new GLTFLoader(),'assets/tissus/',['natte_bleue']).then(([m])=>{
     const an=renderer.capabilities.getMaxAnisotropy();
     ['map','normalMap','roughnessMap','aoMap'].forEach(k=>{if(m.material[k])m.material[k].anisotropy=an});
-    rideau={g:new THREE.Group(),t:new Tissu(m,{gravite:4,amorti:.98,vent:1.1,iterations:12}),actif:false};
-    rideau.g.add(m);m.visible=false;scene.add(rideau.g);
+    rideau={g:new THREE.Group(),t:new Tissu(m,{amorti:.994,vent:2.2,iterations:12}),actif:false};
+    // son ombre sur le mur : la même forme, aplatie contre le mur et décalée dans le sens de la lampe
+    // (six copies légèrement décalées : un bord d'ombre doux, comme sous une grande lampe)
+    const om=new THREE.Group(),mo=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.045,depthWrite:false});
+    for(let i=0;i<6;i++){const c=new THREE.Mesh(m.geometry,mo);c.frustumCulled=false;c.renderOrder=1;c.userData.k=.85+i*.06;om.add(c)}
+    rideau.ombre=om;
+    rideau.g.add(m,om);m.visible=om.visible=false;scene.add(rideau.g);
   });
 });
 
@@ -180,7 +185,12 @@ function lancerRideau(){
   g.position.copy(cam.position).addScaledVector(new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),DIST);
   g.updateMatrixWorld(true);
   t.o.zMin=-.12/sx;t.o.zMax=.12/sx;                                     // reste dans une tranche de 24 cm, loin de la bonbonne et de la caméra
-  t.poser(0,hv/sy+1.52,0);t.lacher();t.mesh.visible=true;
+  t.o.gravite=9.81/sy;                                                  // vraie gravité (en mètres), le tissu chute franchement
+  const om=rideau.ombre, mur=1.25-DIST-.003;                            // ombre posée juste devant la face du mur
+  const lum=new THREE.Vector3(.3492,-.9344,.0707), dec=lum.clone().multiplyScalar(-mur/lum.y).setY(0);
+  dec.applyQuaternion(g.quaternion.clone().invert());
+  om.children.forEach(c=>{const k=c.userData.k;c.position.set(dec.x*k/sx,dec.y*k/sy,-mur/sx);c.scale.set(1,1,.001)});
+  t.poser(0,hv/sy+1.52,0);t.lacher();t.mesh.visible=om.visible=true;
   Object.assign(rideau,{actif:true,bord:hv/sy,vers:1-montre,change:false});
 }
 function stepRideau(dt,p){
@@ -194,7 +204,7 @@ function stepRideau(dt,p){
     montre=rideau.vers;rideau.change=true;
     bottle.visible=!montre;obj2.visible=!!montre;cur=montre?obj2:bottle;sp.length=0;
   }
-  if(h<-rideau.bord-.05){t.mesh.visible=false;rideau.actif=false}
+  if(h<-rideau.bord-.3){t.mesh.visible=rideau.ombre.visible=false;rideau.actif=false}
 }
 let a=0, last=performance.now(), acc=0;const q=new THREE.Quaternion();
 (function loop(now){

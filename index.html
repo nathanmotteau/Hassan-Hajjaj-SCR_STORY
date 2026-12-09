@@ -8,7 +8,7 @@
 /* Scène principale : la scène Blender de Nathan (source/CADRE_3D.blend), en vraie 3D temps réel.
    assets/scene.glb = export de la scène avec sa caméra ; la lumière des cadres est cuite dans Cycles
    (source/cuisson.py), la bonbonne est éclairée en direct. Au scroll, la bonbonne tourne et frotte : des étincelles jaillissent, plus nombreuses quand elle tourne vite. */
-html,body{margin:0;background:#cccccc}
+html,body{margin:0;background:#fff}
 body{height:500vh}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;filter:contrast(1.18) saturate(1.06) blur(.35px)}
 /* rendu photo : grain d'image et léger vignettage d'objectif, au-dessus de la 3D */
@@ -32,7 +32,7 @@ document.body.prepend(renderer.domElement);
 renderer.domElement.setAttribute('role','img');
 renderer.domElement.setAttribute('aria-label','Deux cadres blancs vus de face ; dans celui de gauche, une bonbonne de gaz rouge qui tourne sur elle-même au défilement ; celui de droite est vide.');
 
-const scene=new THREE.Scene();scene.background=new THREE.Color('#cccccc');   // même blanc que la face des cadres, pour les bords de l'écran
+const scene=new THREE.Scene();scene.background=new THREE.Color('#ffffff');   // un seul blanc : le mur, la face des cadres et la case de droite
 RectAreaLightUniformsLib.init();
 // la lampe « Area » de Blender (5 W, 1,74 × 3,49 m)
 // réglages de lumière (relight d'après la capture de Nathan : plus sombre, plus contrasté)
@@ -43,8 +43,28 @@ area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.00
 scene.add(area);
 
 let niche=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
+// le mur : même blanc pur partout, pour que les cadres soient incrustés dans le fond
+const WALL=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+// la face avant du cadre (tournée vers la caméra, au niveau le plus haut) passe dans le blanc du mur ;
+// l'intérieur de la niche garde sa lumière cuite
+function incruste(o){
+  const g=o.geometry, pos=g.attributes.position, idx=g.index?g.index.array:[...Array(pos.count).keys()];
+  const v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()], n=new THREE.Vector3(), e1=new THREE.Vector3(), e2=new THREE.Vector3();
+  let top=-Infinity;const P=i=>new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+  for(let i=0;i<pos.count;i++)top=Math.max(top,P(i).y);
+  const rest=[],front=[];
+  for(let t=0;t<idx.length;t+=3){
+    for(let k=0;k<3;k++)v[k].copy(P(idx[t+k]));
+    n.crossVectors(e1.subVectors(v[1],v[0]),e2.subVectors(v[2],v[0])).normalize();
+    const isFront=Math.abs(n.y)>.98&&v.every(p=>p.y>top-.002);
+    (isFront?front:rest).push(idx[t],idx[t+1],idx[t+2]);
+  }
+  g.setIndex([...rest,...front]);g.clearGroups();g.addGroup(0,rest.length,0);g.addGroup(rest.length,front.length,1);
+  o.material=[o.material,WALL];
+}
 new GLTFLoader().load('assets/scene.glb',gl=>{
   const root=gl.scene;scene.add(root);
+  root.updateMatrixWorld(true);
   root.traverse(o=>{
     if(!o.isMesh)return;
     const m=o.material;
@@ -54,7 +74,8 @@ new GLTFLoader().load('assets/scene.glb',gl=>{
       const k=(m.emissiveIntensity||1)*FRAME;            // FRAME : réglage de la lumière des cadres
       o.material=new THREE.MeshBasicMaterial({map,color:new THREE.Color(k,k,k)});
       // case de droite : blanc pur, sans ombre, pour y poser les infos plus tard
-      if(m.name==='BAKED_Cube001')o.material=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+      if(m.name==='BAKED_Cube001')o.material=WALL;
+      else incruste(o);
     }
   });
   bottle=root.getObjectByName('defaultMaterial');q0=bottle.quaternion.clone();

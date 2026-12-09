@@ -33,6 +33,8 @@ export class Tissu {
       gravite: 9.81, amorti: 0.985, iterations: 14,
       vent: 0.35,               // souffle léger (m/s²) pour que le tissu vive
       zMin: -Infinity,          // fond de la niche (le tissu ne passe pas derrière)
+      zMax: Infinity,           // ouverture de la niche (le tissu ne déborde pas devant le mur)
+      xMin: -Infinity, xMax: Infinity,   // parois de la niche
       sol: -Infinity,           // plancher (−Infinity = le tissu tombe hors du cadre)
       frottement: 0.6,
       fronce: 0.8,              // la rangée du haut est resserrée (comme sur une tringle) : plis verticaux
@@ -126,6 +128,8 @@ export class Tissu {
       for (let i = 0; i < n; i++) {
         const k = i * 3;
         if (p[k + 2] < o.zMin) { p[k + 2] = o.zMin; p[k] -= (p[k] - q[k]) * o.frottement * 0.1; }
+        if (p[k + 2] > o.zMax) p[k + 2] = o.zMax;
+        if (p[k] < o.xMin) p[k] = o.xMin; else if (p[k] > o.xMax) p[k] = o.xMax;
         if (p[k + 1] < o.sol) {
           p[k + 1] = o.sol;
           p[k] -= (p[k] - q[k]) * o.frottement; p[k + 2] -= (p[k + 2] - q[k + 2]) * o.frottement;
@@ -160,6 +164,9 @@ export class Penderie {
       z: 0.02,               // distance au fond
       fond: 0,               // z du fond de la niche
       sol: -Infinity,        // y du bas de la niche si l'on veut que le tissu s'y affaisse
+      ouverture: Infinity,   // z de l'ouverture de la niche (le tissu reste derrière)
+      demiLargeur: Infinity, // demi-largeur intérieure de la niche (parois)
+      fronce: 0.8,           // resserrement de la rangée du haut (1 = tendu sur toute la largeur)
       duree: 1.4,            // secondes de la descente
       echelleTemps: 1,
     }, o);
@@ -170,7 +177,8 @@ export class Penderie {
     // la simulation tourne en mètres dans le repère du groupe
     const loc = v => v / s;
     this.tissus = meshes.map(m => {
-      const t = new Tissu(m, { zMin: loc(this.o.fond) + 0.004, sol: loc(this.o.sol) });
+      const t = new Tissu(m, { zMin: loc(this.o.fond) + 0.004, sol: loc(this.o.sol), fronce: this.o.fronce,
+        zMax: loc(this.o.ouverture) - 0.01, xMin: -loc(this.o.demiLargeur) + 0.005, xMax: loc(this.o.demiLargeur) - 0.005 });
       m.visible = false;
       this.groupe.add(m);
       return t;

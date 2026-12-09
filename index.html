@@ -24,13 +24,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;filter:contra
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {chargerTissus, Penderie} from './js/tissus.js';
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1;   // comme Blender (AgX, exposition 0)
 document.body.prepend(renderer.domElement);
 renderer.domElement.setAttribute('role','img');
-renderer.domElement.setAttribute('aria-label','Deux cadres blancs vus de face ; dans celui de gauche, une bonbonne de gaz rouge qui tourne sur elle-même au défilement ; celui de droite est vide.');
+renderer.domElement.setAttribute('aria-label','Deux cadres blancs vus de face ; dans celui de gauche, une bonbonne de gaz rouge qui tourne sur elle-même au défilement ; dans celui de droite, un tissu suspendu qui tombe et laisse place au suivant à chaque étape du défilement.');
 
 const scene=new THREE.Scene();scene.background=new THREE.Color('#ffffff');   // un seul blanc : le mur, la face des cadres et la case de droite
 RectAreaLightUniformsLib.init();
@@ -42,7 +43,7 @@ area.position.set(-1.8616,2.9054,0.0021);
 area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.0021+0.0707);
 scene.add(area);
 
-let niche=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
+let niche=null, penderie=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
 new GLTFLoader().load('assets/scene.glb?v=4',gl=>{
   const root=gl.scene;scene.add(root);
   root.traverse(o=>{
@@ -69,6 +70,23 @@ new GLTFLoader().load('assets/scene.glb?v=4',gl=>{
   const fR=new THREE.Box3().setFromObject(root.getObjectByName('Cube001'));
   parts={fL,fR,right,cam0:cam.position.clone()};
   layout();
+  // tissus de la niche de droite : un tissu par paragraphe d'infos (au scroll), le précédent tombe
+  // intérieur de la niche de droite (découpe BOOLEAN.002 de la scène Blender, en repère glTF)
+  const nd=new THREE.Box3(new THREE.Vector3(-.4454,.3189,-.6012),new THREE.Vector3(.4454,.8522,-.0407));
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion), sz=nd.getSize(new THREE.Vector3());
+  const W=Math.abs(sz.dot(right)), H=Math.abs(sz.dot(up));
+  const g=new THREE.Group();                         // repère de la niche : x à droite, y en haut de l'écran, z vers la caméra
+  g.quaternion.copy(cam.quaternion);
+  g.position.set((nd.min.x+nd.max.x)/2,nd.min.y,(nd.min.z+nd.max.z)/2);
+  scene.add(g);
+  chargerTissus(new GLTFLoader()).then(t=>{
+    // le tissu remplit toute la case : tendu sur toute la largeur juste derrière l'ouverture, assez long pour toucher
+    // le plancher ; il reste dans la niche (parois, fond, ouverture)
+    const D=Math.abs(sz.dot(new THREE.Vector3(0,0,1).applyQuaternion(cam.quaternion)));
+    penderie=new Penderie(t,{parent:g,largeur:Math.max(W,H/1.5)*1.03,fronce:.97,haut:H/2+.01,z:D-.06,fond:0,
+      ouverture:D-.01,demiLargeur:W/2,sol:-H/2+.004,depart:H*1.2,duree:1.5});
+    penderie.aller(tissuIndex());
+  });
 });
 
 function layout(){
@@ -151,6 +169,8 @@ function stepSparks(dt){
  tick();setInterval(tick,83);}
 
 // scroll → rotation de la bonbonne autour de son axe (un tour sur toute la hauteur), avec un léger amorti
+const NT=4;                                                             // nombre de tissus (un par paragraphe)
+function tissuIndex(){const max=document.documentElement.scrollHeight-innerHeight;return Math.min(NT-1,Math.floor((max>0?scrollY/max:0)*NT))}
 let a=0, last=performance.now(), acc=0;const q=new THREE.Quaternion();
 (function loop(now){
   requestAnimationFrame(loop);
@@ -165,6 +185,7 @@ let a=0, last=performance.now(), acc=0;const q=new THREE.Quaternion();
   acc+=Math.abs(omega)*160;                                             // nombre d'étincelles proportionnel à la vitesse
   const n=Math.floor(acc);acc-=n;if(n)emit(Math.min(n,18),omega);
   stepSparks(dt);
+  if(penderie){penderie.aller(tissuIndex());penderie.update(dt)}
   renderer.render(scene,cam);
 })();
 </script>

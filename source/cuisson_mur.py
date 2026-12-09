@@ -1,5 +1,5 @@
 # Cuisson « mur » : la niche de gauche est creusée dans un grand mur blanc continu,
-# éclairé par la même lampe ; la case de droite devient du mur (espace pour les infos).
+# éclairé par la même lampe ; les deux niches gardent la composition de la scène.
 import bpy,sys,time,mathutils
 import numpy as np
 args=sys.argv[sys.argv.index('--')+1:]
@@ -9,22 +9,24 @@ s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samp
 vl=bpy.context.view_layer
 def sel(o):
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);vl.objects.active=o
-# la case de droite disparaît : elle devient du mur
-for n in ['Cube.001','BOOLEAN.002']:bpy.data.objects.remove(bpy.data.objects[n])
-cut=bpy.data.objects['BOOLEAN'];cube=bpy.data.objects['Cube']
-sel(cube)
-for m in list(cube.modifiers):bpy.ops.object.modifier_apply(modifier=m.name)
-ws=[cube.matrix_world@v.co for v in cube.data.vertices]
+# les deux niches sont gardées et creusées dans un mur continu
+cuts=[bpy.data.objects['BOOLEAN'],bpy.data.objects['BOOLEAN.002']]
+cube=bpy.data.objects['Cube'];cube2=bpy.data.objects['Cube.001']
+for c in [cube,cube2]:
+    sel(c)
+    for m in list(c.modifiers):bpy.ops.object.modifier_apply(modifier=m.name)
+ws=[cube.matrix_world@v.co for v in cube.data.vertices]+[cube2.matrix_world@v.co for v in cube2.data.vertices]
 top=max(v.z for v in ws);cx=sum(v.x for v in ws)/len(ws);cy=sum(v.y for v in ws)/len(ws)
 print('top',top,'center',cx,cy,flush=True)
 # le mur : une fine planche (0,5 mm) posée sur la face du cadre, sans faces coplanaires avec la niche
 bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,top+0.00045))
 wall=vl.objects.active;wall.name='Mur';wall.scale=(3.2,3.2,0.0005)
 bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-mod=wall.modifiers.new('trou','BOOLEAN');mod.object=cut;mod.operation='DIFFERENCE'
-bpy.ops.object.modifier_apply(modifier='trou')
+for i,cut in enumerate(cuts):
+    mod=wall.modifiers.new(f'trou{i}','BOOLEAN');mod.object=cut;mod.operation='DIFFERENCE'
+    bpy.ops.object.modifier_apply(modifier=f'trou{i}')
 wall.data.materials.clear();wall.data.materials.append(cube.active_material.copy())
-cut.hide_render=True;cut.hide_set(True)
+for cut in cuts:cut.hide_render=True;cut.hide_set(True)
 def bake(o,res):
     sel(o)
     o.active_material=o.active_material.copy()
@@ -38,9 +40,9 @@ def bake(o,res):
     t=time.time();bpy.ops.object.bake(type='COMBINED',margin=8,use_clear=True);print('baked',o.name,round(time.time()-t),flush=True)
     return img,uv
 baked={}
-for o,res in [(cube,res_frame),(wall,res_wall)]:baked[o.name]=bake(o,res)
+for o,res in [(cube,res_frame),(cube2,res_frame),(wall,res_wall)]:baked[o.name]=bake(o,res)
 K=8.0
-for o in [cube,wall]:
+for o in [cube,cube2,wall]:
     img,uv=baked[o.name]
     px=np.array(img.pixels[:]).reshape(-1,4)
     lin=np.clip(px[:,:3]/K,0,1);srgb=np.where(lin<=0.0031308,lin*12.92,1.055*np.power(lin,1/2.4)-0.055)
@@ -53,7 +55,7 @@ for o in [cube,wall]:
     nt.links.new(uvn.outputs[0],ti.inputs[0]);nt.links.new(ti.outputs[0],e.inputs[0]);e.inputs[1].default_value=K;nt.links.new(e.outputs[0],o_.inputs[0])
     o.data.materials.clear();o.data.materials.append(m)
     for u in [u for u in o.data.uv_layers if u.name!='bake']:o.data.uv_layers.remove(u)
-bpy.data.objects.remove(cut)
+for cut in cuts:bpy.data.objects.remove(cut)
 bpy.ops.wm.save_as_mainfile(filepath=out+'/baked_mur.blend')
 bpy.ops.export_scene.gltf(filepath=out+'/scene.glb',export_format='GLB',export_apply=True,export_cameras=True,export_lights=False,export_yup=True,export_image_format='AUTO')
 print('exported',flush=True)

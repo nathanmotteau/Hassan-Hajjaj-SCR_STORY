@@ -43,7 +43,7 @@ area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.00
 scene.add(area);
 
 let niche=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
-new GLTFLoader().load('assets/scene.glb',gl=>{
+new GLTFLoader().load('assets/scene.glb?v=4',gl=>{
   const root=gl.scene;scene.add(root);
   root.traverse(o=>{
     if(!o.isMesh)return;
@@ -66,9 +66,8 @@ new GLTFLoader().load('assets/scene.glb',gl=>{
   cam=gl.cameras[0];
   const fL=new THREE.Box3().setFromObject(root.getObjectByName('Cube'));
   const right=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion);
-  // la zone de l'ancienne case de droite (place des infos), symétrique de la niche par rapport à l'axe de la caméra
-  const off=right.clone().multiplyScalar(-2*fL.getCenter(new THREE.Vector3()).sub(cam.position).dot(right));
-  parts={fL,fR:fL.clone().translate(off),right,cam0:cam.position.clone()};
+  const fR=new THREE.Box3().setFromObject(root.getObjectByName('Cube001'));
+  parts={fL,fR,right,cam0:cam.position.clone()};
   layout();
 });
 

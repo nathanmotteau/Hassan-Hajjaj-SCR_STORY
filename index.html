@@ -7,7 +7,7 @@
 <style>
 /* Scène principale : la scène Blender de Nathan (source/CADRE_3D.blend), en vraie 3D temps réel.
    assets/scene.glb = export de la scène avec sa caméra ; la lumière des cadres est cuite dans Cycles
-   (source/cuisson.py), la bonbonne est éclairée en direct. Au scroll, la bonbonne tourne. Rien d'autre. */
+   (source/cuisson.py), la bonbonne est éclairée en direct. Au scroll, la bonbonne tourne et frotte : des étincelles jaillissent, plus nombreuses quand elle tourne vite. */
 html,body{margin:0;background:#ececec}
 body{height:500vh}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -35,7 +35,7 @@ area.position.set(-1.8616,2.9054,0.0021);
 area.up.set(0.3065,0.0426,-0.9509);area.lookAt(-1.8616+0.3492,2.9054-0.9344,0.0021+0.0707);
 scene.add(area);
 
-let cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
+let niche=null, cam=null, bottle=null, q0=null, axis=new THREE.Vector3(0,1,0), parts=null;
 new GLTFLoader().load('assets/scene.glb',gl=>{
   const root=gl.scene;scene.add(root);
   root.traverse(o=>{
@@ -87,6 +87,7 @@ function layout(){
     R.forEach(o=>o.position.add(o.parent.worldToLocal(o.getWorldPosition(new THREE.Vector3()).add(dR)).sub(o.position)));
     boxes=[fL.clone().translate(dL),fR.clone().translate(dR)];
   }
+  niche=boxes[0];
   // cadrage : tout le contenu tient dans l'écran, avec la même petite marge que dans Blender
   cam.updateMatrixWorld();const inv=cam.matrixWorldInverse;let tx=0,ty=0;
   boxes.forEach(b=>{for(let i=0;i<8;i++){
@@ -99,15 +100,73 @@ function layout(){
 }
 addEventListener('resize',layout);layout();
 
+/* ---------- étincelles : la bonbonne frotte contre le fond du cadre ----------
+   Elles jaillissent de la ligne de contact, de part et d'autre, dans le sens de la rotation.
+   Plus la bonbonne tourne vite, plus il y en a (et plus elles partent vite). */
+const MAXS=900, sp=[], segPos=new Float32Array(MAXS*6), segCol=new Float32Array(MAXS*8);
+const sGeo=new THREE.BufferGeometry();
+sGeo.setAttribute('position',new THREE.BufferAttribute(segPos,3).setUsage(THREE.DynamicDrawUsage));
+sGeo.setAttribute('color',new THREE.BufferAttribute(segCol,4).setUsage(THREE.DynamicDrawUsage));
+const sparks=new THREE.LineSegments(sGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}));
+sparks.frustumCulled=false;scene.add(sparks);
+const V=()=>new THREE.Vector3(), tmp=V(), axisW=V(), down=V(), side=V(), ctr=V();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function emit(n,omega){
+  const e=bottle.matrixWorld.elements;
+  axisW.set(e[4],e[5],e[6]);const half=axisW.length();axisW.normalize();
+  const rad=Math.hypot(e[0],e[1],e[2])*.48;
+  ctr.setFromMatrixPosition(bottle.matrixWorld);
+  down.set(0,-1,0).addScaledVector(axisW,axisW.y).normalize();          // vers le fond du cadre
+  side.crossVectors(axisW,down).normalize();                            // direction du frottement
+  const dir=Math.sign(omega)||1;
+  for(let i=0;i<n&&sp.length<MAXS;i++){
+    const p=ctr.clone().addScaledVector(axisW,rnd(-.85,.85)*half).addScaledVector(down,rad*.55);
+    const sd=Math.random()<.5?-1:1;                                     // jaillit d'un côté ou de l'autre du contact
+    const speed=rnd(.6,1.6)+Math.min(Math.abs(omega)*25,3);
+    const v=side.clone().multiplyScalar(sd*dir*speed*.5).addScaledVector(down,-rnd(1.2,2.6)-speed*.6).addScaledVector(axisW,rnd(-.7,.7));
+    p.addScaledVector(side,sd*rad*1.0);
+    sp.push({p,v,life:0,max:rnd(.25,.7)});
+  }
+}
+// intérieur de la niche : les étincelles rebondissent sur les parois et le fond
+const inner=new THREE.Box3();
+function stepSparks(dt){
+  if(niche){const sz=niche.getSize(V()).multiplyScalar(.045);inner.copy(niche);inner.min.x+=sz.x;inner.max.x-=sz.x;inner.min.z+=sz.z;inner.max.z-=sz.z;inner.min.y+=sz.y*.5;inner.max.y+=1}
+  let k=0;
+  for(let i=sp.length-1;i>=0;i--){
+    const s=sp[i];s.life+=dt;if(s.life>s.max){sp.splice(i,1);continue}
+    s.v.y-=9.8*dt*.9;s.v.multiplyScalar(1-1.5*dt);s.p.addScaledVector(s.v,dt);
+    if(niche){
+      for(const c of ['x','z'])if(s.p[c]<inner.min[c]||s.p[c]>inner.max[c]){s.p[c]=THREE.MathUtils.clamp(s.p[c],inner.min[c],inner.max[c]);s.v[c]*=-.35}
+      if(s.p.y<inner.min.y){s.p.y=inner.min.y;s.v.y*=-.3;s.v.x*=.6;s.v.z*=.6}
+    }
+  }
+  for(const s of sp){
+    const heat=1-s.life/s.max;
+    tmp.copy(s.p).addScaledVector(s.v,-.04);                           // traînée
+    segPos.set([s.p.x,s.p.y,s.p.z,tmp.x,tmp.y,tmp.z],k*6);
+    // jaune vif → orange → rouge sombre, puis s'éteint
+    const r=1, g=.25+.7*heat*heat, b=.05+.35*heat*heat*heat, al=Math.min(1,heat*1.6);
+    segCol.set([r,g,b,al, r,g*.6,b*.3,0],k*8);k++;
+  }
+  sGeo.setDrawRange(0,k*2);sGeo.attributes.position.needsUpdate=true;sGeo.attributes.color.needsUpdate=true;
+}
+
 // scroll → rotation de la bonbonne autour de son axe (un tour sur toute la hauteur), avec un léger amorti
-let a=0;const q=new THREE.Quaternion();
-(function loop(){
+let a=0, last=performance.now(), acc=0;const q=new THREE.Quaternion();
+(function loop(now){
   requestAnimationFrame(loop);
   if(!cam)return;
+  now=now||performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
   const max=document.documentElement.scrollHeight-innerHeight;
   const target=(max>0?scrollY/max:0)*Math.PI*2;
-  a+=(target-a)*.12;
+  const prev=a;a+=(target-a)*.12;if(Math.abs(target-a)<1e-4)a=target;
   bottle.quaternion.copy(q0).multiply(q.setFromAxisAngle(axis,a));
+  bottle.updateMatrixWorld();
+  const omega=a-prev;                                                   // vitesse de rotation (rad par image)
+  acc+=Math.abs(omega)*900;                                             // nombre d'étincelles proportionnel à la vitesse
+  const n=Math.floor(acc);acc-=n;if(n)emit(Math.min(n,120),omega);
+  stepSparks(dt);
   renderer.render(scene,cam);
 })();
 </script>

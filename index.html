@@ -74,15 +74,11 @@ new GLTFLoader().load('assets/scene.glb?v=4',gl=>{
 function layout(){
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h);
   if(!cam)return;
-  const asp=w/h, portrait=asp<.8;
-  const {fL,fR,right,cam0}=parts;
+  const asp=w/h;
+  const {fL,fR,cam0}=parts;
+  // même composition sur tous les écrans : les deux niches restent cadrées comme dans Blender
   cam.position.copy(cam0);
-  let boxes=[fL,fR];
-  if(portrait){
-    // écran vertical : la caméra se place au-dessus de la niche (le mur continue tout autour)
-    const d=fL.getCenter(new THREE.Vector3()).sub(cam0).dot(right);
-    cam.position.addScaledVector(right,d);boxes=[fL];
-  }
+  const boxes=[fL,fR];
   niche=fL;
   // cadrage : le contenu tient dans l'écran, avec la même petite marge que dans Blender
   cam.updateMatrixWorld();const inv=cam.matrixWorldInverse;let tx=0,ty=0;
@@ -90,7 +86,7 @@ function layout(){
     const p=new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(inv);
     tx=Math.max(tx,Math.abs(p.x/p.z));ty=Math.max(ty,Math.abs(p.y/p.z));
   }});
-  const m=portrait?1.12:1.04;cam.aspect=asp;
+  const m=asp<1?1.08:1.04;cam.aspect=asp;
   cam.fov=2*Math.atan(Math.max(ty*m,tx*m/asp))*180/Math.PI;
   cam.updateProjectionMatrix();
 }
